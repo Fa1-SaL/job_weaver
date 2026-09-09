@@ -78,7 +78,46 @@ describe('Render API proxy', () => {
   });
 
   it.each([
+    '/api/generate-boolean',
+    '/api/proxy?path=generate-boolean'
+  ])('forwards JD-only Boolean generation through the server credential path at %s', async url => {
+    const payload = { raw_jd: 'Seeking a Java engineer with Spring Boot experience.' };
+    const result = { success: true, boolean_string: '("Java Engineer" OR "Java Developer") AND "Spring Boot"' };
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify(result), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    }));
+    const recorder = responseRecorder();
+
+    await proxyRenderRequest(
+      request({
+        url,
+        headers: { authorization: 'Bearer browser-controlled-value', 'content-type': 'application/json' },
+        body: payload
+      }),
+      recorder.response,
+      { env: VALID_ENV, fetchImpl }
+    );
+
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    const [upstreamUrl, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    expect(upstreamUrl).toBe('https://job-weaver.onrender.com/generate-boolean');
+    expect(init.method).toBe('POST');
+    expect(init.body).toBe(JSON.stringify(payload));
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer server-only-secret');
+    expect(init.redirect).toBe('manual');
+    expect(recorder.response.statusCode).toBe(200);
+    expect(JSON.parse(recorder.body)).toEqual(result);
+    expect(recorder.body).not.toContain(VALID_ENV.JOB_WEAVER_API_TOKEN);
+    expect(recorder.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it.each([
     ['/api/parse-jd', 'GET', 405],
+    ['/api/generate-boolean', 'GET', 405],
+    ['/api/generate-boolean', 'DELETE', 405],
+    ['/api/proxy?path=generate-boolean', 'PUT', 405],
+    ['/api/generate-boolean/extra', 'POST', 404],
     ['/api/history', 'GET', 404],
     ['/api/history/item', 'DELETE', 404],
     ['/api/history/item/extra', 'GET', 404],
@@ -95,6 +134,7 @@ describe('Render API proxy', () => {
     );
 
     expect(recorder.response.statusCode).toBe(status);
+    if (status === 405) expect(recorder.headers.get('allow')).toBe('POST');
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 

@@ -5,6 +5,7 @@ import {
   ArrowRight, ArrowLeft, History, Link, Check, Moon, Sun
 } from 'lucide-react';
 import TetrisLoading from './components/ui/tetris-loader';
+import BooleanStringGenerator from './components/BooleanStringGenerator';
 
 const LOCAL_API_URL = "http://127.0.0.1:8000";
 const PRODUCTION_API_URL = "/api";
@@ -977,7 +978,7 @@ export default function App() {
               <History className="w-4 h-4 text-slate-600" />
               History
             </button>
-            {step === 1 && (
+            {step === 1 && client !== 'boolean_string' && (
               <>
                 <div className="step-indicator">
                   STEP 1 OF 2
@@ -1044,24 +1045,21 @@ export default function App() {
             className="wizard-input-view"
           >
             <div className="hero">
-              <h1>Define Your Search</h1>
-              <p>Paste the job description below to begin the structural analysis<br />of role requirements and latent expectations.</p>
+              <h1>{client === 'boolean_string' ? 'Build Your Boolean String' : 'Define Your Search'}</h1>
+              {client === 'boolean_string'
+                ? <p>Turn a job description into a concise, OR-only LinkedIn Recruiter search.</p>
+                : <p>Paste the job description below to begin the structural analysis<br />of role requirements and latent expectations.</p>}
             </div>
 
-            <form
-              className="card form-card"
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleGenerate();
-              }}
-            >
+            <div className="card form-card">
               <div className="input-label" id="target-client-label">SELECT TARGET CLIENT</div>
               <div className="selection-grid client-grid" role="group" aria-labelledby="target-client-label">
                 {[
                   { id: "mercor", name: "Mercor" },
                   { id: "micro1", name: "Micro1" },
                   { id: "turing", name: "Turing" },
-                  { id: "domain_page", name: "Domain Page" }
+                  { id: "domain_page", name: "Domain Page" },
+                  { id: "boolean_string", name: "Boolean String" }
                 ].map((item) => {
                   const isSelected = client === item.id;
                   return (
@@ -1208,6 +1206,33 @@ export default function App() {
                 )}
               </AnimatePresence>
 
+              {client === 'boolean_string' ? (
+                <BooleanStringGenerator
+                  key={cacheScope}
+                  generate={async (description, signal) => {
+                    const response = await apiFetch('/generate-boolean', apiToken, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ raw_jd: description }),
+                      signal
+                    });
+                    let data: any;
+                    try {
+                      data = await response.json();
+                    } catch {
+                      throw new Error('The server returned an unreadable response. Please try again.');
+                    }
+                    if (!response.ok || !data?.success) {
+                      throw new Error(apiErrorMessage(data, 'Could not generate a Boolean string. Please try again.'));
+                    }
+                    if (typeof data.boolean_string !== 'string' || !data.boolean_string.trim()) {
+                      throw new Error('The server returned an empty Boolean string. Please try again.');
+                    }
+                    return data.boolean_string;
+                  }}
+                />
+              ) : (
+              <form onSubmit={e => { e.preventDefault(); handleGenerate(); }}>
               <label className="input-label" htmlFor="job-url">JOB LINK (OPTIONAL)</label>
               <div className="input-with-icon" style={{ marginBottom: "26px" }}>
                 <Link className="w-4 h-4 text-slate-400" />
@@ -1255,7 +1280,9 @@ export default function App() {
                   Generate
                 </motion.button>
               </div>
-            </form>
+              </form>
+              )}
+            </div>
 
             <div className="version-label">2.0 ALPHA</div>
           </motion.div>

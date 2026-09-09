@@ -33,6 +33,7 @@ if __package__ and str(_BACKEND_DIR) not in sys.path:
 load_dotenv(dotenv_path=_BACKEND_DIR.parent / ".env")
 
 if __package__:
+    from .boolean_generator import generate_boolean_string
     from .clients import SUPPORTED_CLIENTS
     from .history_cache import (
         CACHE_SCHEMA_VERSION,
@@ -53,6 +54,7 @@ if __package__:
     from .html_safety import sanitize_result_html
     from .llm_jd_parser import get_valid_llm_output
 else:
+    from boolean_generator import generate_boolean_string
     from clients import SUPPORTED_CLIENTS
     from history_cache import (
         CACHE_SCHEMA_VERSION,
@@ -197,6 +199,12 @@ class JDRequest(BaseModel):
         if parts.username or parts.password:
             raise ValueError("Job URL must not include credentials")
         return candidate
+
+
+class BooleanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    raw_jd: str = Field(max_length=MAX_RAW_JD_CHARS)
 
 
 @dataclass(frozen=True)
@@ -387,6 +395,31 @@ def _cache_response(cached_result: Dict[str, Any]) -> Dict[str, Any]:
     result.pop("cached", None)
     result.pop("_raw_jd", None)
     return {"success": True, **result, "id": item_id, "cached": True}
+
+
+@app.post("/generate-boolean")
+def generate_boolean(
+    request: BooleanRequest,
+    http_request: Request,
+    identity: RequestIdentity = Depends(get_request_identity),
+) -> Dict[str, Any]:
+    raw = clean_input(request.raw_jd)
+    if not raw:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="A non-empty raw job description is required",
+        )
+
+    _rate_limit_generation(http_request, identity)
+    try:
+        boolean_string = generate_boolean_string(raw)
+    except Exception as exc:
+        logger.error("Boolean generation failed (%s)", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The generation service could not produce a Boolean string",
+        ) from exc
+    return {"success": True, "boolean_string": boolean_string}
 
 
 @app.post("/parse-jd")

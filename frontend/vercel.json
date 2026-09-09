@@ -9,6 +9,10 @@
     {
       "source": "/api/parse-jd",
       "destination": "/api/proxy?path=parse-jd"
+    },
+    {
+      "source": "/api/generate-boolean",
+      "destination": "/api/proxy?path=generate-boolean"
     }
   ]
 }

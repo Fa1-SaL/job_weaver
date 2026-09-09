@@ -295,7 +295,7 @@ body {
   display: grid;
 }
 .client-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 28px;
 }
@@ -316,6 +316,53 @@ body {
 }
 .output-option {
   text-align: left;
+}
+
+.btn-primary.boolean-generate-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: calc(100% - 72px);
+  padding: 14px 18px;
+}
+.boolean-generate-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.boolean-result {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-light);
+}
+.boolean-result .input-label {
+  margin-bottom: 0;
+}
+.boolean-result .boolean-output {
+  border: 1.5px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--input-bg);
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  line-height: 1.7;
+}
+.boolean-result .boolean-output:focus {
+  border-color: var(--primary-blue);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+}
+.boolean-status {
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.boolean-spinner {
+  animation: boolean-spin 1s linear infinite;
+}
+@keyframes boolean-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boolean-spinner { animation: none; }
 }
 
 .input-label {

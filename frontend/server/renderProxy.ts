@@ -44,7 +44,7 @@ function backendPathFromRequest(requestUrl: string | undefined) {
 }
 
 function methodsForPath(path: string) {
-  if (path === '/parse-jd') return ['POST'];
+  if (path === '/parse-jd' || path === '/generate-boolean') return ['POST'];
   return [];
 }
 

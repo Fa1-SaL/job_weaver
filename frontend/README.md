@@ -29,7 +29,7 @@ RENDER_BACKEND_URL=https://job-weaver.onrender.com
 JOB_WEAVER_API_TOKEN=replace-with-the-same-secret-used-on-render
 ```
 
-Leave `VITE_API_URL` unset on Vercel. The proxy adds the Render bearer token on the server, forwards only JD generation, and prevents the secret from being bundled into browser code. History remains local to each browser so a public deployment cannot expose one visitor's saved job descriptions to another. API bearer tokens must never be added to Vite environment files or renamed with a `VITE_` prefix.
+Leave `VITE_API_URL` unset on Vercel. The proxy adds the Render bearer token on the server, forwards only JD and Boolean string generation, and prevents the secret from being bundled into browser code. History remains local to each browser so a public deployment cannot expose one visitor's saved job descriptions to another. API bearer tokens must never be added to Vite environment files or renamed with a `VITE_` prefix.
 
 The Vercel project's Root Directory must be `frontend` so that both `vercel.json` and the `api` function are deployed.
 
