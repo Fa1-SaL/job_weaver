@@ -194,7 +194,7 @@ Shortlisted candidates will receive a Take Home Assessment. Candidates who succe
 <br>
 <b>Take Steps to Boost Your Profile:</b><br>
 <ul>
-<li>You may also explore additional opportunities with <a href="https://t.mercor.com/cU1Py" style="color: #0066cc;">Mercor</a> and <a href="https://refer.micro1.ai/referral/jobs?referralCode=463495f6-7cc6-49ed-8e8f-5ef2a1cc3fd7&utm_source=referral&utm_medium=share&utm_campaign=job_referral" style="color: #0066cc;">Micro1</a>, both platforms connecting skilled professionals to AI training projects.</li>
+<li>You can explore more AI training opportunities on <a href="https://refer.micro1.ai/referral/jobs?referralCode=463495f6-7cc6-49ed-8e8f-5ef2a1cc3fd7&utm_source=referral&utm_medium=share&utm_campaign=job_referral" style="color: #0066cc;">Micro1</a>.</li>
 <li>For regular updates, you can follow our <a href="https://whatsapp.com/channel/0029Vb6eLrf23n3gz313El2h" style="color: #0066cc;">WhatsApp channel</a> for upcoming openings.</li>
 </ul>
 <br>
