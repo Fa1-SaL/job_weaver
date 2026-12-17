@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, LoaderCircle } from 'lucide-react';
+import { FormActions, WordCount } from './Workspace';
+import { Check, Copy } from 'lucide-react';
 
 interface BooleanStringGeneratorProps {
   generate: (rawJd: string, signal: AbortSignal) => Promise<string>;
@@ -46,7 +47,7 @@ export default function BooleanStringGenerator({ generate }: BooleanStringGenera
   const copyBoolean = async () => {
     try {
       await navigator.clipboard.writeText(booleanString);
-      setCopyStatus('Copied!');
+      setCopyStatus('Copied');
     } catch {
       setCopyStatus('Could not copy. Select the string and copy it manually.');
     }
@@ -54,11 +55,14 @@ export default function BooleanStringGenerator({ generate }: BooleanStringGenera
 
   return (
     <form onSubmit={event => { event.preventDefault(); void handleGenerate(); }}>
-      <label className="input-label" htmlFor="boolean-job-description">PASTE RAW JOB DESCRIPTION</label>
+      <div className="field-heading">
+        <label className="input-label" htmlFor="boolean-job-description">Job description</label>
+        <WordCount text={rawJd} />
+      </div>
       <textarea
         id="boolean-job-description"
         className="input-field-clean textarea-large"
-        placeholder="Paste the full job description here..."
+        placeholder="Paste the role, responsibilities, and requirements here…"
         value={rawJd}
         disabled={loading}
         aria-invalid={Boolean(error)}
@@ -77,28 +81,16 @@ export default function BooleanStringGenerator({ generate }: BooleanStringGenera
         }}
       />
       {error && <p id="boolean-error" className="error-text" role="alert">{error}</p>}
-      <div className="form-actions">
-        <button
-          type="button"
-          className="btn-ghost"
-          disabled={loading}
-          onClick={() => { setRawJd(''); setBooleanString(''); setError(''); setCopyStatus(''); }}
-        >
-          Clear
-        </button>
-        <button type="submit" className="btn-primary boolean-generate-button" disabled={loading}>
-          {loading && <LoaderCircle className="boolean-spinner" size={18} aria-hidden="true" />}
-          {loading ? 'Generating...' : 'Generate Boolean String'}
-        </button>
-      </div>
+      <FormActions loading={loading} label="Generate search"
+        clear={() => { setRawJd(''); setBooleanString(''); setError(''); setCopyStatus(''); }} />
       {loading && <p className="boolean-status" role="status">Generating your Boolean string...</p>}
       {booleanString && (
         <section className="boolean-result" aria-labelledby="boolean-result-label">
           <div className="section-header">
-            <label className="input-label" id="boolean-result-label" htmlFor="boolean-result">BOOLEAN STRING</label>
+            <label className="input-label" id="boolean-result-label" htmlFor="boolean-result">Boolean string</label>
             <button type="button" className="btn-primary-box" onClick={copyBoolean}>
-              {copyStatus === 'Copied!' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-              Copy String
+              {copyStatus === 'Copied' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+              Copy string
             </button>
           </div>
           <textarea id="boolean-result" className="input-field-clean boolean-output" value={booleanString} readOnly rows={5} />

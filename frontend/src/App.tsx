@@ -1,10 +1,9 @@
 import { useLayoutEffect, useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { DOMAIN_OPTIONS, WORKFLOWS, DomainOptions, FormActions, WordCount, WorkflowRail, ReviewHeading } from './components/Workspace';
 import DOMPurify, { type Config } from 'dompurify';
 import {
-  ArrowRight, ArrowLeft, History, Link, Check, Moon, Sun
+  ArrowRight, ArrowLeft, History, Link, Moon, Sun, FileText, Copy as CopyIcon, X, Archive, LoaderCircle
 } from 'lucide-react';
-import TetrisLoading from './components/ui/tetris-loader';
 import BooleanStringGenerator from './components/BooleanStringGenerator';
 
 const LOCAL_API_URL = "http://127.0.0.1:8000";
@@ -54,23 +53,7 @@ function getInitialColorTheme(): ColorTheme {
 }
 
 const DEFAULT_CLIENT = 'micro1';
-const TARGETS = [
-  { id: DEFAULT_CLIENT, name: "Micro1" },
-  { id: "turing", name: "Turing" },
-  { id: "domain_page", name: "Domain Page" },
-  { id: "boolean_string", name: "Boolean String" }
-];
-
-const DOMAIN_PAGES = new Set([
-  'crossing_hurdles',
-  'codegeniusrecruit',
-  'curasenseai',
-  'legaltrustai',
-  'capitexai',
-  'stemsyncai',
-  'linguasenseai',
-  'designmeshai'
-]);
+const DOMAIN_PAGES = new Set(DOMAIN_OPTIONS.map(page => page.id));
 
 type OutputSelection = { inmail: boolean; jd: boolean };
 
@@ -428,7 +411,7 @@ export default function App() {
     document.documentElement.style.colorScheme = colorTheme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
       'content',
-      colorTheme === 'dark' ? '#080f1d' : '#f8fafc'
+      colorTheme === 'dark' ? '#191b20' : '#f8f8f5'
     );
     try {
       localStorage.setItem(COLOR_THEME_STORAGE_KEY, colorTheme);
@@ -497,7 +480,7 @@ export default function App() {
 
   const loadHistoryItem = async (itemId: string) => {
     try {
-      setLoadingStep("Loading from cache...");
+      setLoadingStep("Opening saved drafts…");
       setStep(2);
       setShowHistoryModal(false);
       let payload: any = null;
@@ -546,7 +529,7 @@ export default function App() {
         setOutputCheckmarks(restoredSelection);
         // Keep the original client on the cached run so a retired target's output
         // cannot be reused for a new request under the default client.
-        setClient(TARGETS.some(target => target.id === restoredClient) ? restoredClient : DEFAULT_CLIENT);
+        setClient(WORKFLOWS.some(target => target.id === restoredClient) ? restoredClient : DEFAULT_CLIENT);
         if (DOMAIN_PAGES.has(payload._client)) {
           setDomainPageSelection(payload._client);
         }
@@ -657,7 +640,7 @@ export default function App() {
         ? "Server history cleared, but some local cache data could not be removed."
         : "Some local history data could not be removed.");
     } else {
-      showToast("History and local cache cleared!");
+      showToast("Draft history cleared");
     }
   };
 
@@ -766,7 +749,7 @@ export default function App() {
     try {
       if (text) {
         await navigator.clipboard.writeText(text);
-        showToast(label ? `Copied ${label}!` : "Copied to clipboard!");
+        showToast(label ? `Copied ${label}` : "Copied to clipboard");
       }
     } catch (e) {
       console.error(e);
@@ -843,20 +826,20 @@ export default function App() {
       setJustifications(lastRunData.justifications || {});
       setIsDomainView(lastRunData.isDomainView);
       setStep(3);
-      showToast("Loaded from cache memory!");
+      showToast("Opened saved drafts");
       return;
     }
 
     setStep(2);
     setError(null);
-    setLoadingStep("Analyzing job description...");
+    setLoadingStep("Reading the job description…");
 
     const t1 = setTimeout(() => {
-      setLoadingStep("Extracting key insights...");
+      setLoadingStep("Preparing drafts…");
     }, 1200);
 
     const t2 = setTimeout(() => {
-      setLoadingStep("Generating structured output...");
+      setLoadingStep("Preparing drafts…");
     }, 2400);
 
     try {
@@ -943,21 +926,29 @@ export default function App() {
       const blob = new Blob([sanitizedHtml], { type: "text/html" });
       const data = [new ClipboardItem({ "text/html": blob })];
       await navigator.clipboard.write(data);
-      showToast(label ? `Copied ${label}!` : "Copied to clipboard!");
+      showToast(label ? `Copied ${label}` : "Copied to clipboard");
     } catch (e) {
       console.error(e);
       showToast("Could not copy this output.");
     }
   };
-  //Name suggested by Samarth
+  const historyDialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    if (showHistoryModal && historyDialog.current && !historyDialog.current.open) {
+      const dialog = historyDialog.current;
+      dialog.showModal();
+      return () => dialog.close();
+    }
+  }, [showHistoryModal]);
+
   return (
     <div className="layout-root">
 
       {step !== 2 && (
-        <nav className="nav-top">
+        <nav className="nav-top" aria-label="Workspace"><div className="nav-inner">
           <div className="nav-left">
-            <button type="button" className="logo logo-button" onClick={() => setStep(1)} title="Go to Homepage">Job Weaver</button>
-            {step === 1 && <span className="logo-sub">CROSSING HURDLES</span>}
+            <button type="button" className="logo logo-button" onClick={() => setStep(1)} title="Return to job details"><span className="woven-mark" aria-hidden="true"><i /><i /><i /></span>Job Weaver</button>
+            <span className="logo-sub">Crossing Hurdles</span>
           </div>
 
           <div className="nav-right">
@@ -979,22 +970,12 @@ export default function App() {
                 setShowHistoryModal(true);
                 fetchHistory();
               }}
-              style={{ marginRight: "12px", display: "flex", alignItems: "center", gap: "6px" }}
-              title="View History / Cache"
+              title="View previous drafts"
             >
               <History className="w-4 h-4 text-slate-600" />
               History
             </button>
-            {step === 1 && client !== 'boolean_string' && (
-              <>
-                <div className="step-indicator">
-                  STEP 1 OF 2
-                  <div className="progress-bars">
-                    <div className="bar active"></div>
-                    <div className="bar"></div>
-                  </div>
-                </div>
-                {lastRunData && (
+            {step === 1 && client !== 'boolean_string' && lastRunData && (
                   <button
                     className="btn-back"
                     onClick={() => {
@@ -1015,294 +996,112 @@ export default function App() {
                       setIsDomainView(lastRunData.isDomainView);
                       setOutputCheckmarks(normalizeOutputSelection(lastRunData.outputCheckmarks));
                       setStep(3);
-                      showToast("Returned to output view!");
+                      showToast("Opened previous drafts");
                     }}
                     title="Forward to Output"
                   >
                     Forward <ArrowRight className="w-4 h-4" />
                   </button>
-                )}
-              </>
             )}
             {step === 3 && (
-              <>
-                <div className="step-indicator">
-                  STEP 2 OF 2
-                  <div className="progress-bars">
-                    <div className="bar active"></div>
-                    <div className="bar active"></div>
-                  </div>
-                </div>
                 <button className="btn-back" onClick={() => setStep(1)}>
-                  <ArrowLeft className="w-4 h-4" /> Back to Input
+                  <ArrowLeft className="w-4 h-4" /> Back to input
                 </button>
-              </>
             )}
           </div>
-        </nav>
+        </div></nav>
       )}
 
       <main className="main-content">
 
         {step === 1 && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
-            className="wizard-input-view"
-          >
-            <div className="hero">
-              <h1>{client === 'boolean_string' ? 'Build Your Boolean String' : 'Define Your Search'}</h1>
-              {client === 'boolean_string'
-                ? <p>Turn a job description into a concise, OR-only LinkedIn Recruiter search.</p>
-                : <p>Paste the job description below to begin the structural analysis<br />of role requirements and latent expectations.</p>}
-            </div>
-
-            <div className="card form-card">
-              <div className="input-label" id="target-client-label">SELECT TARGET CLIENT</div>
-              <div className="selection-grid client-grid" role="group" aria-labelledby="target-client-label">
-                {TARGETS.map((item) => {
-                  const isSelected = client === item.id;
-                  return (
-                    <motion.button
-                      key={item.id}
-                      type="button"
-                      className="selection-card"
-                      aria-pressed={isSelected}
-                      whileHover={{ scale: 1.02, translateY: -2 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => setClient(item.id)}
-                      style={{
-                        padding: "18px 16px",
-                        borderRadius: "14px",
-                        border: isSelected ? "2px solid var(--primary-blue)" : "1.5px solid var(--border-light)",
-                        backgroundColor: isSelected ? "var(--accent-soft)" : "var(--bg-card)",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        boxShadow: "none",
-                        transition: "all 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
-                      }}
-                    >
-                      <span style={{ fontWeight: 700, fontSize: "1.05rem", color: isSelected ? "var(--accent-text)" : "var(--text-main)" }}>{item.name}</span>
-                    </motion.button>
-                  );
-                })}
+          <div className="wizard-input-view">
+            <WorkflowRail client={client} select={setClient} selection={outputCheckmarks} />
+            <section className="editor-sheet" aria-labelledby="source-title">
+              <div className="sheet-heading">
+                <h2 id="source-title"><FileText aria-hidden="true" />Job details</h2>
+                {client !== 'boolean_string' && <span className="step-label">Step 1 of 2</span>}
               </div>
-
-              <AnimatePresence>
-                {client === "domain_page" && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.3, ease: "easeInOut" }}
-                    style={{ marginBottom: "28px", padding: "24px", backgroundColor: "var(--surface-subtle)", border: "1.5px solid var(--border-light)", borderRadius: "16px", overflow: "hidden" }}
-                  >
-                    <div className="input-label" id="domain-page-label">SELECT DOMAIN PAGE</div>
-                    <div className="selection-grid domain-grid" role="group" aria-labelledby="domain-page-label">
-                      {[
-                        { id: "crossing_hurdles", name: "Crossing Hurdles" },
-                        { id: "codegeniusrecruit", name: "CodeGeniusRecruit" },
-                        { id: "curasenseai", name: "CuraSenseAI" },
-                        { id: "legaltrustai", name: "LegalTrustAI" },
-                        { id: "capitexai", name: "CapitexAI" },
-                        { id: "stemsyncai", name: "STEMSyncAI" },
-                        { id: "linguasenseai", name: "LinguaSenseAI" },
-                        { id: "designmeshai", name: "DesignMeshAI" }
-                      ].map((dom) => {
-                        const isDomSelected = domainPageSelection === dom.id;
-                        return (
-                          <motion.button
-                            key={dom.id}
-                            type="button"
-                            className="selection-card"
-                            aria-pressed={isDomSelected}
-                            whileHover={{ scale: 1.03 }}
-                            whileTap={{ scale: 0.97 }}
-                            onClick={() => setDomainPageSelection(dom.id)}
-                            style={{
-                              padding: "12px 14px",
-                              borderRadius: "10px",
-                              border: isDomSelected ? "2px solid var(--primary-blue)" : "1px solid var(--border-color)",
-                              backgroundColor: isDomSelected ? "var(--primary-blue)" : "var(--bg-card)",
-                              color: isDomSelected ? "var(--on-primary)" : "var(--text-main)",
-                              cursor: "pointer",
-                              fontSize: "0.86rem",
-                              fontWeight: isDomSelected ? 700 : 600,
-                              textAlign: "center",
-                              boxShadow: "none",
-                              transition: "all 0.18s ease",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center"
-                            }}
-                          >
-                            {dom.name}
-                          </motion.button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="input-label" id="output-options-label">OPTIONS</div>
-                    <div className="output-option-grid" role="group" aria-labelledby="output-options-label">
-                      {[
-                        { key: "inmail", label: "InMail Draft" },
-                        { key: "jd", label: "Job Description" }
-                      ].map((opt) => {
-                        const isChecked = outputCheckmarks[opt.key as "inmail" | "jd"];
-                        return (
-                          <motion.button
-                            key={opt.key}
-                            type="button"
-                            className="selection-card output-option"
-                            aria-pressed={isChecked}
-                            whileHover={{ scale: 1.015 }}
-                            whileTap={{ scale: 0.985 }}
-                            onClick={() => {
-                              if (isChecked && outputCheckmarks.inmail && outputCheckmarks.jd) {
-                                setOutputCheckmarks({ ...outputCheckmarks, [opt.key]: false });
-                              } else if (!isChecked) {
-                                setOutputCheckmarks({ ...outputCheckmarks, [opt.key]: true });
-                              } else {
-                                showToast("At least one output option must be selected.");
-                              }
-                            }}
-                            style={{
-                              flex: 1,
-                              padding: "16px 18px",
-                              borderRadius: "12px",
-                              border: isChecked ? "2px solid var(--primary-blue)" : "1.5px solid var(--border-color)",
-                              backgroundColor: isChecked ? "var(--bg-card)" : "var(--bg-gray)",
-                              cursor: "pointer",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "14px",
-                              boxShadow: "none",
-                              transition: "all 0.2s ease"
-                            }}
-                          >
-                            <div style={{
-                              width: "24px",
-                              height: "24px",
-                              borderRadius: "6px",
-                              border: isChecked ? "none" : "2px solid var(--text-light)",
-                              backgroundColor: isChecked ? "var(--primary-blue)" : "transparent",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              color: "var(--on-primary)"
-                            }}>
-                              {isChecked && <Check className="w-4 h-4 stroke-[3]" />}
-                            </div>
-                            <div style={{ flex: 1, fontWeight: 700, fontSize: "0.98rem", color: isChecked ? "var(--text-main)" : "var(--text-muted)" }}>
-                              {opt.label}
-                            </div>
-                          </motion.button>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
+              <div className="sheet-body">
+                {client === 'domain_page' && (
+                  <DomainOptions page={domainPageSelection} setPage={setDomainPageSelection} selection={outputCheckmarks}
+                    toggle={key => {
+                      const other = key === 'jd' ? 'inmail' : 'jd';
+                      if (outputCheckmarks[key] && !outputCheckmarks[other]) {
+                        showToast('Select at least one output.');
+                        return;
+                      }
+                      setOutputCheckmarks({ ...outputCheckmarks, [key]: !outputCheckmarks[key] });
+                    }}
+                  />
                 )}
-              </AnimatePresence>
-
-              {client === 'boolean_string' ? (
-                <BooleanStringGenerator
-                  key={cacheScope}
-                  generate={async (description, signal) => {
-                    const response = await apiFetch('/generate-boolean', apiToken, {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ raw_jd: description }),
-                      signal
-                    });
-                    let data: any;
-                    try {
-                      data = await response.json();
-                    } catch {
-                      throw new Error('The server returned an unreadable response. Please try again.');
-                    }
-                    if (!response.ok || !data?.success) {
-                      throw new Error(apiErrorMessage(data, 'Could not generate a Boolean string. Please try again.'));
-                    }
-                    if (typeof data.boolean_string !== 'string' || !data.boolean_string.trim()) {
-                      throw new Error('The server returned an empty Boolean string. Please try again.');
-                    }
-                    return data.boolean_string;
-                  }}
-                />
-              ) : (
-              <form onSubmit={e => { e.preventDefault(); handleGenerate(); }}>
-              <label className="input-label" htmlFor="job-url">JOB LINK (OPTIONAL)</label>
-              <div className="input-with-icon" style={{ marginBottom: "26px" }}>
-                <Link className="w-4 h-4 text-slate-400" />
-                <input
-                  id="job-url"
-                  type="url"
-                  className="input-field-clean"
-                  placeholder="Paste the target job URL..."
-                  value={jobUrl}
-                  onChange={(e) => setJobUrl(e.target.value)}
-                />
+                {client === 'boolean_string' ? (
+                  <BooleanStringGenerator
+                    key={cacheScope}
+                    generate={async (description, signal) => {
+                      const response = await apiFetch('/generate-boolean', apiToken, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ raw_jd: description }),
+                        signal
+                      });
+                      let data: any;
+                      try {
+                        data = await response.json();
+                      } catch {
+                        throw new Error('The server returned an unreadable response. Please try again.');
+                      }
+                      if (!response.ok || !data?.success) {
+                        throw new Error(apiErrorMessage(data, 'Could not generate a Boolean string. Please try again.'));
+                      }
+                      if (typeof data.boolean_string !== 'string' || !data.boolean_string.trim()) {
+                        throw new Error('The server returned an empty Boolean string. Please try again.');
+                      }
+                      return data.boolean_string;
+                    }}
+                  />
+                ) : (
+                  <form onSubmit={event => { event.preventDefault(); void handleGenerate(); }}>
+                    <label className="input-label" htmlFor="job-url">Job link <span className="label-note">(optional)</span></label>
+                    <div className="input-with-icon">
+                      <Link aria-hidden="true" />
+                      <input id="job-url" type="url" className="input-field-clean" placeholder="https://"
+                        value={jobUrl} onChange={event => setJobUrl(event.target.value)} />
+                    </div>
+                    <div className="field-heading">
+                      <label className="input-label" htmlFor="raw-job-description">Job description</label>
+                      <WordCount text={rawJd} />
+                    </div>
+                    <textarea id="raw-job-description" className="input-field-clean textarea-large"
+                      placeholder="Paste the role, responsibilities, and requirements here…" value={rawJd}
+                      onChange={event => setRawJd(event.target.value)}
+                      onKeyDown={event => {
+                        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                          event.preventDefault();
+                          void handleGenerate();
+                        }
+                      }}
+                    />
+                    {error && <p className="error-text" role="alert">{error}</p>}
+                    <FormActions clear={() => { setRawJd(''); setJobUrl(''); setError(null); }} />
+                  </form>
+                )}
               </div>
-
-              <label className="input-label" htmlFor="raw-job-description">PASTE RAW JOB DESCRIPTION</label>
-              <textarea
-                id="raw-job-description"
-                className="input-field-clean textarea-large"
-                placeholder="Paste the full job description or specification here..."
-                value={rawJd}
-                onChange={(e) => setRawJd(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                    e.preventDefault();
-                    handleGenerate();
-                  }
-                }}
-              />
-
-              {error && <motion.p initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="error-text">{error}</motion.p>}
-
-              <div className="form-actions">
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => { setRawJd(''); setJobUrl(''); setError(null); }}
-                >
-                  Clear
-                </button>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  type="submit"
-                  className="btn-primary"
-                >
-                  Generate
-                </motion.button>
-              </div>
-              </form>
-              )}
-            </div>
-
-            <div className="version-label">2.0 ALPHA</div>
-          </motion.div>
-        )}
-
-        {step === 2 && (
-          <div className="wizard-processing-view">
-            <TetrisLoading 
-              size="md" 
-              speed="normal" 
-              showLoadingText={true} 
-              loadingText={loadingStep || "Analyzing Job Description..."} 
-            />
+            </section>
           </div>
         )}
 
+        {step === 2 && (
+          <div className="wizard-processing-view" role="status">
+            <LoaderCircle className="spinner" aria-hidden="true" />
+            <h1>{loadingStep}</h1>
+          </div>
+        )}
+
+        {step === 3 && <ReviewHeading />}
         {step === 3 && (
           <div
-            className="wizard-output-view animate-fade-in"
+            className="wizard-output-view"
             onMouseOver={(e) => {
               const target = (e.target as HTMLElement).closest('a');
               if (target && target.href) {
@@ -1325,35 +1124,35 @@ export default function App() {
           >
 
             <div className="output-col-left">
+              <p className="review-step">Step 2 of 2</p>
               {(!isDomainView || outputCheckmarks.inmail) && (
                 <div className="output-section">
                   <div className="section-header">
                     <div>
-                      <h3>{isDomainView ? "InMail Draft" : "Outreach Email"}</h3>
+                      <h3>{isDomainView ? "InMail draft" : "Outreach email"}</h3>
                     </div>
                     <div className="header-actions">
-                      <label style={{ display: 'flex', alignItems: 'center', fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)', cursor: 'pointer', marginRight: '8px' }}>
+                      <label className="mirror-toggle">
                         <input
                           type="checkbox"
                           checked={mirrorSync}
                           onChange={(e) => setMirrorSync(e.target.checked)}
-                          style={{ marginRight: '6px' }}
                         />
-                        Mirror Prefix
+                        Mirror prefix
                       </label>
                       <button
                         className="btn-primary-box"
-                        onClick={() => copyHtml(emailRef.current?.innerHTML ?? emailTemplate, isDomainView ? "InMail Draft" : "template")}
+                        onClick={() => copyHtml(emailRef.current?.innerHTML ?? emailTemplate, isDomainView ? "InMail draft" : "template")}
                       >
-                        <CopyIcon /> {isDomainView ? "Copy InMail" : "Copy Template"}
+                        <CopyIcon /> {isDomainView ? "Copy InMail" : "Copy email"}
                       </button>
                     </div>
                   </div>
 
                   {subject && (
                     <div className="metadata-row">
-                      <div style={{ flex: 1, marginRight: "16px" }}>
-                        <div className="mini-title metadata-label">SUBJECT LINE</div>
+                      <div className="metadata-field">
+                        <div className="mini-title metadata-label">Subject line</div>
                         <input
                           value={subject}
                           onChange={handleSubjectChange}
@@ -1383,10 +1182,10 @@ export default function App() {
               )}
 
               {(!isDomainView || outputCheckmarks.jd) && (
-                <div className="output-section" style={{ marginTop: (!isDomainView || outputCheckmarks.inmail) ? "48px" : "0px" }}>
+                <div className="output-section">
                   <div className="section-header">
                     <div>
-                      <h3>Job Description</h3>
+                      <h3>Job description</h3>
                     </div>
                     <div className="header-actions">
                       <button
@@ -1400,8 +1199,8 @@ export default function App() {
 
                   {linkedinTitle && (
                     <div className="metadata-row">
-                      <div style={{ flex: 1, marginRight: "16px" }}>
-                        <div className="mini-title metadata-label">LINKEDIN TITLE</div>
+                      <div className="metadata-field">
+                        <div className="mini-title metadata-label">LinkedIn title</div>
                         <input
                           value={linkedinTitle}
                           onChange={handleLinkedinChange}
@@ -1430,12 +1229,13 @@ export default function App() {
               )}
             </div>
 
-            <div className="output-col-right">
+            <aside className="output-col-right">
+              {(suggestedTitles || industries.length || jobFunctions.length || skills.length) ? <p className="targeting-hint">Select a term to copy it</p> : null}
               {/* 1. SUGGESTED TITLES */}
               {suggestedTitles && (
-                <div className="card gray-card" style={{ padding: "24px" }}>
-                  <div className="mini-title" style={{ marginBottom: "12px" }}>SUGGESTED TITLES (TAP TO COPY)</div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                <div className="card gray-card">
+                  <div className="mini-title">Suggested titles</div>
+                  <div className="tag-list">
                     {suggestedTitles.split("\n").filter(Boolean).map((t: string, i: number) => {
                       const cleanT = t.replace(/^- /, '').trim();
                       return (
@@ -1456,9 +1256,9 @@ export default function App() {
 
               {/* 2. INDUSTRIES */}
               {industries && industries.length > 0 && (
-                <div className="card gray-card" style={{ marginTop: "16px", padding: "24px" }}>
-                  <div className="mini-title" style={{ marginBottom: "12px" }}>INDUSTRIES (TAP TO COPY)</div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                <div className="card gray-card">
+                  <div className="mini-title">Industries</div>
+                  <div className="tag-list">
                     {industries.map((s: string, i: number) => (
                       <button
                         type="button"
@@ -1476,9 +1276,9 @@ export default function App() {
 
               {/* 3. JOB FUNCTIONS */}
               {jobFunctions && jobFunctions.length > 0 && (
-                <div className="card gray-card" style={{ marginTop: "16px", padding: "24px" }}>
-                  <div className="mini-title" style={{ marginBottom: "12px" }}>JOB FUNCTIONS (TAP TO COPY)</div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                <div className="card gray-card">
+                  <div className="mini-title">Job functions</div>
+                  <div className="tag-list">
                     {jobFunctions.map((s: string, i: number) => (
                       <button
                         type="button"
@@ -1496,9 +1296,9 @@ export default function App() {
 
               {/* 4. TARGET SKILLS */}
               {skills && skills.length > 0 && (
-                <div className="card gray-card" style={{ marginTop: "16px", padding: "24px" }}>
-                  <div className="mini-title" style={{ marginBottom: "12px" }}>TARGET SKILLS (TAP TO COPY)</div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                <div className="card gray-card">
+                  <div className="mini-title">Target skills</div>
+                  <div className="tag-list">
                     {skills.map((s: string, i: number) => (
                       <button
                         type="button"
@@ -1513,7 +1313,7 @@ export default function App() {
                   </div>
                 </div>
               )}
-            </div>
+            </aside>
 
             {hoveredLinkUrl && (
               <div className="link-preview">
@@ -1524,123 +1324,46 @@ export default function App() {
         )}
       </main>
 
-      {toastMessage && (
-        <div className="toast-notification">
+      {toastMessage && !showHistoryModal && (
+        <div className="toast-notification" role="status">
           {toastMessage}
         </div>
       )}
 
       {showHistoryModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="history-dialog-title"
-          className="history-modal-overlay"
-          style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: "var(--overlay-bg)",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          zIndex: 1000,
-          padding: "24px"
-          }}
-        >
-          <div className="card animate-fade-in" style={{
-            backgroundColor: "var(--bg-card)",
-            borderRadius: "12px",
-            width: "100%",
-            maxWidth: "680px",
-            maxHeight: "80vh",
-            display: "flex",
-            flexDirection: "column",
-            boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
-            overflow: "hidden"
-          }}>
-            <div style={{ padding: "20px 24px", borderBottom: "1px solid var(--border-color)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h3 id="history-dialog-title" style={{ margin: 0, fontSize: "1.2rem", fontWeight: 700, color: "var(--text-main)" }}>Recent Generation History</h3>
-              <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-                {historyItems.length > 0 && (
-                  <button className="btn-ghost-box" onClick={clearHistory} style={{ color: "var(--danger-text)", fontSize: "0.85rem" }}>
-                    Clear All
-                  </button>
-                )}
-                <button
-                  onClick={() => setShowHistoryModal(false)}
-                  aria-label="Close history"
-                  style={{ background: "none", border: "none", fontSize: "1.5rem", cursor: "pointer", color: "var(--text-muted)", lineHeight: 1 }}
-                >
-                  &times;
-                </button>
+        <dialog ref={historyDialog} aria-modal="true" aria-labelledby="history-dialog-title" className="history-dialog"
+          onCancel={() => setShowHistoryModal(false)}
+          onClick={event => { if (event.target === event.currentTarget) setShowHistoryModal(false); }}>
+          <div className="dialog-content">
+            <header className="dialog-header">
+              <h2 id="history-dialog-title">Draft history</h2>
+              <div className="header-actions">
+                {historyItems.length > 0 && <button className="btn-ghost danger" onClick={clearHistory}>Clear all</button>}
+                <button className="icon-button" onClick={() => setShowHistoryModal(false)} aria-label="Close history"><X /></button>
               </div>
-            </div>
-
-            <div style={{ padding: "20px 24px", overflowY: "auto", flex: 1 }}>
-              {loadingHistory ? (
-                <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text-muted)" }}>Loading history cache...</div>
-              ) : historyItems.length === 0 ? (
-                <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text-muted)" }}>No cached history found yet. Generate a job description to get started!</div>
+            </header>
+            {toastMessage && <p className="dialog-status" role="status">{toastMessage}</p>}
+            <div className="dialog-body">
+              {loadingHistory ? <p className="history-empty">Loading drafts…</p> : historyItems.length === 0 ? (
+                <div className="history-empty"><Archive aria-hidden="true" /><h3>No drafts yet</h3><p>Your generated drafts will appear here.</p></div>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                  {historyItems.map((item) => (
-                    <div
-                      key={item.id}
-                      style={{
-                        padding: "16px",
-                        border: "1px solid var(--border-color)",
-                        borderRadius: "8px",
-                        backgroundColor: "var(--surface-subtle)",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: "16px",
-                        transition: "all 0.15s ease"
-                      }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                          <span style={{ fontWeight: 700, fontSize: "1rem", color: "var(--text-main)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                            {item.role || "Untitled Job"}
-                          </span>
-                          <span style={{ fontSize: "0.75rem", padding: "2px 8px", borderRadius: "9999px", backgroundColor: "var(--pill-bg)", color: "var(--pill-text)", fontWeight: 600, textTransform: "uppercase" }}>
-                            {item.client}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                          {item.raw_jd_snippet || item.url || "No details provided"}
-                        </div>
-                        <div style={{ fontSize: "0.75rem", color: "var(--text-light)", marginTop: "4px" }}>
-                          {new Date(item.timestamp).toLocaleString()}
-                        </div>
+                <ul className="history-list">
+                  {historyItems.map(item => (
+                    <li key={item.id}>
+                      <div className="history-detail">
+                        <div className="history-meta">{[...WORKFLOWS, ...DOMAIN_OPTIONS].find(option => option.id === item.client)?.name || item.client} · {new Date(item.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+                        <h3>{item.role || 'Untitled job'}</h3>
+                        <p>{item.raw_jd_snippet || item.url}</p>
                       </div>
-                      <button
-                        className="btn-primary-box"
-                        onClick={() => loadHistoryItem(item.id)}
-                        style={{ padding: "8px 16px", fontSize: "0.85rem", whiteSpace: "nowrap" }}
-                      >
-                        Load Output
-                      </button>
-                    </div>
+                      <button className="btn-ghost-box" onClick={() => loadHistoryItem(item.id)}>Open draft <ArrowRight /></button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );
 }
-
-// Inline SVGs tailored for the mockups
-
-const CopyIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-  </svg>
-);

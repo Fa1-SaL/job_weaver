@@ -169,10 +169,10 @@ describe('Job Weaver frontend regressions', () => {
 
   it('requires raw JD text even when a job URL is present', () => {
     render(<App />);
-    fireEvent.change(screen.getByLabelText('JOB LINK (OPTIONAL)'), {
+    fireEvent.change(screen.getByLabelText('Job link (optional)'), {
       target: { value: 'https://example.test/job' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     expect(screen.getByText('Please paste the job description. The job link is optional.')).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
@@ -180,13 +180,13 @@ describe('Job Weaver frontend regressions', () => {
 
   it('rejects non-http job links before sending them to the backend', () => {
     render(<App />);
-    fireEvent.change(screen.getByLabelText('JOB LINK (OPTIONAL)'), {
+    fireEvent.change(screen.getByLabelText('Job link (optional)'), {
       target: { value: 'javascript:alert(1)' }
     });
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'A valid raw JD' }
     });
-    fireEvent.submit(screen.getByRole('button', { name: 'Generate' }).closest('form')!);
+    fireEvent.submit(screen.getByRole('button', { name: 'Generate drafts' }).closest('form')!);
 
     expect(screen.getByText('Please enter a valid job link beginning with http:// or https://.')).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
@@ -227,17 +227,17 @@ describe('Job Weaver frontend regressions', () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Load Output' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open draft' }));
     await screen.findByText('Fresh JD');
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Clear All' }));
-    await screen.findByText('History and local cache cleared!');
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear all' }));
+    await screen.findByText('Draft history cleared');
 
     fireEvent.click(screen.getByRole('button', { name: 'Job Weaver' }));
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'Secure raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
     await screen.findByText('Fresh JD');
 
     await waitFor(() => {
@@ -284,7 +284,7 @@ describe('Job Weaver frontend regressions', () => {
 
     expect(localStorage.getItem(aliceCacheKey)).toBeNull();
     expect(screen.queryByRole('button', { name: /Forward/ })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('PASTE RAW JOB DESCRIPTION')).toHaveValue('');
+    expect(screen.getByLabelText('Job description')).toHaveValue('');
     expect(JSON.stringify(localStorage)).not.toContain('Alice private JD');
     expect(sessionStorage.getItem(API_TOKEN_SESSION_KEY)).toBe('bob-token');
     expect(sessionStorage.getItem(API_CACHE_SCOPE_SESSION_KEY)).not.toBe(aliceScope);
@@ -306,10 +306,10 @@ describe('Job Weaver frontend regressions', () => {
   it('omits Authorization when no runtime token is configured', async () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse(generatedResult()));
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'A valid raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     await screen.findByText('Fresh JD');
     const [requestUrl, init] = vi.mocked(fetch).mock.calls[0];
@@ -322,10 +322,10 @@ describe('Job Weaver frontend regressions', () => {
       structured_data: { role: 'Locally saved role' }
     })));
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'A locally saved raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     await screen.findByText('Fresh JD');
     await waitFor(() => {
@@ -349,10 +349,10 @@ describe('Job Weaver frontend regressions', () => {
       json: vi.fn().mockRejectedValue(new SyntaxError('Unexpected end of JSON input'))
     } as unknown as Response);
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'A valid raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     expect(await screen.findByText(
       'The Job Weaver API returned an unreadable response (HTTP 404). Make sure the backend is running at http://127.0.0.1:8000.'
@@ -364,10 +364,10 @@ describe('Job Weaver frontend regressions', () => {
     sessionStorage.setItem(API_TOKEN_SESSION_KEY, token);
     vi.mocked(fetch).mockResolvedValue(jsonResponse({ detail: 'Invalid API token' }, false, 401));
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'A valid raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     const error = await screen.findByText('Invalid API token');
     expect(error).not.toHaveTextContent(token);
@@ -380,13 +380,13 @@ describe('Job Weaver frontend regressions', () => {
   it('surfaces an application-level backend error instead of showing empty output', async () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse({ success: false, error: 'Backend generation failed' }));
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'A valid raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     expect(await screen.findByText('Backend generation failed')).toBeInTheDocument();
-    expect(screen.queryByText('Job Description')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Job description' })).not.toBeInTheDocument();
   });
 
   it('formats FastAPI validation details into a readable error', async () => {
@@ -394,10 +394,10 @@ describe('Job Weaver frontend regressions', () => {
       detail: [{ loc: ['body', 'raw_jd'], msg: 'Field required', type: 'missing' }]
     }, false));
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'A valid raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     expect(await screen.findByText('raw_jd: Field required')).toBeInTheDocument();
   });
@@ -408,10 +408,10 @@ describe('Job Weaver frontend regressions', () => {
       jd: '<p onclick="alert(1)">Safe <a href="javascript:alert(2)" onmouseover="alert(3)" style="color: #0066cc; position: fixed">link</a><img src="x" onerror="alert(4)"><script>alert(5)</script></p>'
     })));
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'A valid raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     const editor = await screen.findByRole('textbox', { name: 'Editable job description' });
     const paragraph = editor.querySelector('p')!;
@@ -450,7 +450,7 @@ describe('Job Weaver frontend regressions', () => {
     );
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Load Output' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open draft' }));
 
     const editor = await screen.findByRole('textbox', { name: 'Editable job description' });
     expect(editor.querySelector('p')).not.toHaveAttribute('onfocus');
@@ -475,11 +475,11 @@ describe('Job Weaver frontend regressions', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Load Output' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open draft' }));
     await screen.findByText('Legacy JD');
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Input' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to input' }));
     expect(screen.getByRole('button', { name: 'Micro1' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
     await screen.findByText('Fresh JD');
     const request = vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith('/parse-jd'));
     expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({ raw_jd: 'Same raw JD', client: 'micro1' });
@@ -489,13 +489,13 @@ describe('Job Weaver frontend regressions', () => {
     localStorage.setItem(LAST_RUN_CACHE_KEY, JSON.stringify(cachedRun()));
     vi.mocked(fetch).mockResolvedValue(jsonResponse(generatedResult()));
     render(<App />);
-    fireEvent.change(screen.getByLabelText('JOB LINK (OPTIONAL)'), {
+    fireEvent.change(screen.getByLabelText('Job link (optional)'), {
       target: { value: 'https://new.example/job' }
     });
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'Same raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     expect(await screen.findByText('Fresh JD')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -523,10 +523,10 @@ describe('Job Weaver frontend regressions', () => {
     })));
 
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'Same raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     expect(await screen.findByText('Fresh JD')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -548,10 +548,10 @@ describe('Job Weaver frontend regressions', () => {
     })));
 
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'Job Title: Original title from the JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     const defaultTitle = await screen.findByRole('textbox', { name: 'LinkedIn title' });
     const suggestedTitle = screen.getByRole('button', { name: 'Alternative suggested title' });
@@ -573,10 +573,10 @@ describe('Job Weaver frontend regressions', () => {
     })));
 
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'Same raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     expect(await screen.findByText('Fresh JD')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -601,11 +601,11 @@ describe('Job Weaver frontend regressions', () => {
     })));
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Domain Page' }));
-    if (changeSelection) fireEvent.click(await screen.findByRole('button', { name: 'Job Description' }));
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    if (changeSelection) fireEvent.click(await screen.findByRole('button', { name: 'Job description' }));
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'Same raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     expect(await screen.findByText('Fresh domain email')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -619,10 +619,10 @@ describe('Job Weaver frontend regressions', () => {
       industries: []
     })));
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'A role without metadata' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     await screen.findByText('Fresh JD');
     expect(screen.queryByText('Data Evaluation')).not.toBeInTheDocument();
@@ -641,10 +641,10 @@ describe('Job Weaver frontend regressions', () => {
       throw new DOMException('Quota exceeded', 'QuotaExceededError');
     });
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'A valid raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     expect(await screen.findByText('Fresh JD')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Editable job description' })).toBeInTheDocument();
@@ -702,9 +702,9 @@ describe('Job Weaver frontend regressions', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Clear All' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear all' }));
 
-    expect(await screen.findByText('History and local cache cleared!')).toBeInTheDocument();
+    expect(await screen.findByText('Draft history cleared')).toBeInTheDocument();
     expect(localStorage.getItem(LAST_RUN_CACHE_KEY)).toBeNull();
     expect(localStorage.getItem(HISTORY_CACHE_KEY)).toBeNull();
     expect(localStorage.getItem(`${DETAIL_CACHE_PREFIX}history-id`)).toBeNull();
@@ -729,7 +729,7 @@ describe('Job Weaver frontend regressions', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Clear All' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear all' }));
 
     expect(await screen.findByText('Local history cleared, but server history could not be cleared: Server refused to clear history')).toBeInTheDocument();
     expect(localStorage.getItem(HISTORY_CACHE_KEY)).toBeNull();
@@ -739,10 +739,10 @@ describe('Job Weaver frontend regressions', () => {
   it('persists a generated history detail as soon as the API returns its id', async () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse(generatedResult({ id: 'generated-id' })));
     render(<App />);
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'A generated raw JD' }
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     await screen.findByText('Fresh JD');
     await waitFor(() => expect(localStorage.getItem(`${DETAIL_CACHE_PREFIX}generated-id`)).not.toBeNull());
@@ -758,6 +758,6 @@ describe('Job Weaver frontend regressions', () => {
     fireEvent.click(domainClient);
 
     expect((await screen.findByRole('button', { name: 'STEMSyncAI' })).tagName).toBe('BUTTON');
-    expect(screen.getByRole('button', { name: 'InMail Draft' }).tagName).toBe('BUTTON');
+    expect(screen.getByRole('button', { name: 'InMail draft' }).tagName).toBe('BUTTON');
   });
 });

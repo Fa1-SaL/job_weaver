@@ -19,7 +19,7 @@ function successfulBooleanResponse() {
 
 function selectBoolean() {
   fireEvent.click(screen.getByRole('button', { name: 'Boolean String' }));
-  return screen.getByLabelText('PASTE RAW JOB DESCRIPTION');
+  return screen.getByLabelText('Job description');
 }
 
 function enterBooleanDescription(value = DESCRIPTION) {
@@ -29,7 +29,7 @@ function enterBooleanDescription(value = DESCRIPTION) {
 }
 
 function submitBoolean() {
-  fireEvent.click(screen.getByRole('button', { name: 'Generate Boolean String' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Generate search' }));
 }
 
 describe('Boolean String feature integration', () => {
@@ -42,24 +42,24 @@ describe('Boolean String feature integration', () => {
 
   it('defaults to Micro1 and gives Boolean mode only the job-description input', async () => {
     render(<App />);
-    const targets = within(screen.getByRole('group', { name: 'SELECT TARGET CLIENT' }));
+    const targets = within(screen.getByRole('group', { name: 'Choose a format' }));
     expect(targets.getAllByRole('button').map(button => button.textContent)).toEqual([
       'Micro1', 'Turing', 'Domain Page', 'Boolean String'
     ]);
     expect(targets.getByRole('button', { name: 'Micro1' })).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(targets.getByRole('button', { name: 'Domain Page' }));
-    expect(screen.getByRole('group', { name: 'OPTIONS' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Outputs' })).toBeInTheDocument();
     const input = selectBoolean();
 
     expect(targets.getByRole('button', { name: 'Boolean String' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByLabelText('JOB LINK (OPTIONAL)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Job link (optional)')).not.toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.queryByRole('group', { name: 'OPTIONS' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('group', { name: 'SELECT DOMAIN PAGE' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Outputs' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Domain page' })).not.toBeInTheDocument();
     });
     expect(screen.getAllByRole('textbox')).toEqual([input]);
-    expect(screen.queryByRole('button', { name: 'Generate' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Generate drafts' })).not.toBeInTheDocument();
 
     submitBoolean();
     expect(screen.getByRole('alert')).toHaveTextContent('Please paste the job description.');
@@ -80,14 +80,14 @@ describe('Boolean String feature integration', () => {
     });
     vi.mocked(fetch).mockResolvedValue(successfulBooleanResponse());
     render(<App />);
-    fireEvent.change(screen.getByLabelText('JOB LINK (OPTIONAL)'), { target: { value: 'invalid-url' } });
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), { target: { value: 'Existing client JD' } });
+    fireEvent.change(screen.getByLabelText('Job link (optional)'), { target: { value: 'invalid-url' } });
+    fireEvent.change(screen.getByLabelText('Job description'), { target: { value: 'Existing client JD' } });
     const cacheBefore = JSON.stringify(localStorage);
 
     enterBooleanDescription(`  ${DESCRIPTION}\n `);
     submitBoolean();
 
-    const output = await screen.findByRole('textbox', { name: 'BOOLEAN STRING' });
+    const output = await screen.findByRole('textbox', { name: 'Boolean string' });
     expect(output).toHaveValue(BOOLEAN_STRING);
     expect(output).toHaveAttribute('readonly');
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -99,8 +99,8 @@ describe('Boolean String feature integration', () => {
     expect(new Headers(init?.headers).get('Authorization')).toBe(`Bearer ${token}`);
     expect(init?.signal?.aborted).toBe(false);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Copy String' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Copied!');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy string' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Copied');
     expect(writeText).toHaveBeenCalledExactlyOnceWith(BOOLEAN_STRING);
     expect(write).not.toHaveBeenCalled();
     expect(JSON.stringify(localStorage)).toBe(cacheBefore);
@@ -114,11 +114,11 @@ describe('Boolean String feature integration', () => {
     const input = enterBooleanDescription();
     fireEvent.keyDown(input, { key: 'Enter', metaKey: true });
 
-    expect(await screen.findByRole('textbox', { name: 'BOOLEAN STRING' })).toHaveValue(literalString);
+    expect(await screen.findByRole('textbox', { name: 'Boolean string' })).toHaveValue(literalString);
     expect(container.querySelector('img')).toBeNull();
     fireEvent.change(input, { target: { value: 'A different job description' } });
-    expect(screen.queryByRole('textbox', { name: 'BOOLEAN STRING' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Copy String' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Boolean string' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy string' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(input).toHaveValue('');
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -174,11 +174,11 @@ describe('Boolean String feature integration', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(input).toHaveValue(DESCRIPTION);
     expect(input).not.toBeDisabled();
-    expect(screen.queryByRole('textbox', { name: 'BOOLEAN STRING' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Generate Boolean String' })).not.toBeDisabled();
+    expect(screen.queryByRole('textbox', { name: 'Boolean string' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Generate search' })).not.toBeDisabled();
     submitBoolean();
 
-    expect(await screen.findByRole('textbox', { name: 'BOOLEAN STRING' })).toHaveValue(BOOLEAN_STRING);
+    expect(await screen.findByRole('textbox', { name: 'Boolean string' })).toHaveValue(BOOLEAN_STRING);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(2);
     for (const [url, init] of vi.mocked(fetch).mock.calls) {
@@ -195,7 +195,7 @@ describe('Boolean String feature integration', () => {
     const form = input.closest('form')!;
     submitBoolean();
 
-    expect(screen.getByRole('button', { name: 'Generating...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Generating…' })).toBeDisabled();
     expect(input).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
     expect(screen.getByRole('status')).toHaveTextContent('Generating your Boolean string...');
@@ -207,15 +207,15 @@ describe('Boolean String feature integration', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Turing' }));
     expect(signal?.aborted).toBe(true);
-    expect(screen.getByLabelText('JOB LINK (OPTIONAL)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Job link (optional)')).toBeInTheDocument();
     await act(async () => { finishRequest(successfulBooleanResponse()); });
-    expect(screen.queryByRole('textbox', { name: 'BOOLEAN STRING' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Boolean string' })).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     vi.mocked(fetch).mockResolvedValueOnce(successfulBooleanResponse());
     enterBooleanDescription('A new JD after cancellation');
     submitBoolean();
-    expect(await screen.findByRole('textbox', { name: 'BOOLEAN STRING' })).toHaveValue(BOOLEAN_STRING);
+    expect(await screen.findByRole('textbox', { name: 'Boolean string' })).toHaveValue(BOOLEAN_STRING);
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -233,24 +233,24 @@ describe('Boolean String feature integration', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Domain Page' }));
     fireEvent.click(screen.getByRole('button', { name: 'STEMSyncAI' }));
-    fireEvent.click(screen.getByRole('button', { name: 'InMail Draft' }));
-    fireEvent.change(screen.getByLabelText('JOB LINK (OPTIONAL)'), {
+    fireEvent.click(screen.getByRole('button', { name: 'InMail draft' }));
+    fireEvent.change(screen.getByLabelText('Job link (optional)'), {
       target: { value: 'https://example.com/original-job' }
     });
-    fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
+    fireEvent.change(screen.getByLabelText('Job description'), {
       target: { value: 'The original client job description' }
     });
 
     enterBooleanDescription();
     submitBoolean();
-    await screen.findByRole('textbox', { name: 'BOOLEAN STRING' });
+    await screen.findByRole('textbox', { name: 'Boolean string' });
     fireEvent.click(screen.getByRole('button', { name: 'Domain Page' }));
-    expect(screen.getByLabelText('PASTE RAW JOB DESCRIPTION')).toHaveValue('The original client job description');
-    expect(screen.getByLabelText('JOB LINK (OPTIONAL)')).toHaveValue('https://example.com/original-job');
+    expect(screen.getByLabelText('Job description')).toHaveValue('The original client job description');
+    expect(screen.getByLabelText('Job link (optional)')).toHaveValue('https://example.com/original-job');
     expect(screen.getByRole('button', { name: 'STEMSyncAI' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'InMail Draft' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('button', { name: 'Job Description' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    expect(screen.getByRole('button', { name: 'InMail draft' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Job description' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Generate drafts' }));
 
     expect(await screen.findByText('Existing workflow JD')).toBeInTheDocument();
     expect(screen.queryByText('Existing workflow InMail')).not.toBeInTheDocument();
