@@ -1,21 +1,15 @@
-"""
-Domain Pages client configurations.
-All 8 Domain Pages recruit for positions at Mercor.
-"""
+"""Recruiting page configurations for Domain Page generation."""
 
-try:
-    from .mercor import CONFIG as MERCOR_CONFIG
-except ImportError:
-    from clients.mercor import CONFIG as MERCOR_CONFIG
+DOMAIN_PAGE_TEMPLATE_REVISION = "2"
 
 CROSSING_HURDLES_CONFIG = {
     "clientId": "crossing_hurdles",
     "displayName": "Crossing Hurdles",
     "defaultCommitment": "10-40 hrs/week",
-    "supportEmail": "support@mercor.com",
-    "description": MERCOR_CONFIG["description"],
-    "applicationProcess": MERCOR_CONFIG["applicationProcess"],
-    "subjectSuffix": "Mercor x AI Labs",
+    "supportEmail": "",
+    "description": "",
+    "applicationProcess": ["Apply through the job posting."],
+    "subjectSuffix": "Crossing Hurdles",
     "outputFormat": "html",
 }
 
@@ -23,10 +17,10 @@ CODEGENIUSRECRUIT_CONFIG = {
     "clientId": "codegeniusrecruit",
     "displayName": "CodeGeniusRecruit",
     "defaultCommitment": "10-40 hrs/week",
-    "supportEmail": "support@mercor.com",
-    "description": MERCOR_CONFIG["description"],
-    "applicationProcess": MERCOR_CONFIG["applicationProcess"],
-    "subjectSuffix": "Mercor",
+    "supportEmail": "",
+    "description": "",
+    "applicationProcess": ["Apply through the job posting."],
+    "subjectSuffix": "CodeGeniusRecruit",
     "outputFormat": "html",
 }
 
@@ -34,10 +28,10 @@ CURASENSEAI_CONFIG = {
     "clientId": "curasenseai",
     "displayName": "CuraSenseAI",
     "defaultCommitment": "10-40 hrs/week",
-    "supportEmail": "support@mercor.com",
-    "description": MERCOR_CONFIG["description"],
-    "applicationProcess": MERCOR_CONFIG["applicationProcess"],
-    "subjectSuffix": "Mercor",
+    "supportEmail": "",
+    "description": "",
+    "applicationProcess": ["Apply through the job posting."],
+    "subjectSuffix": "CuraSenseAI",
     "outputFormat": "html",
 }
 
@@ -45,10 +39,10 @@ LEGALTRUSTAI_CONFIG = {
     "clientId": "legaltrustai",
     "displayName": "LegalTrustAI",
     "defaultCommitment": "10-40 hrs/week",
-    "supportEmail": "support@mercor.com",
-    "description": MERCOR_CONFIG["description"],
-    "applicationProcess": MERCOR_CONFIG["applicationProcess"],
-    "subjectSuffix": "Mercor",
+    "supportEmail": "",
+    "description": "",
+    "applicationProcess": ["Apply through the job posting."],
+    "subjectSuffix": "LegalTrustAI",
     "outputFormat": "html",
 }
 
@@ -56,10 +50,10 @@ CAPITEXAI_CONFIG = {
     "clientId": "capitexai",
     "displayName": "CapitexAI",
     "defaultCommitment": "10-40 hrs/week",
-    "supportEmail": "support@mercor.com",
-    "description": MERCOR_CONFIG["description"],
-    "applicationProcess": MERCOR_CONFIG["applicationProcess"],
-    "subjectSuffix": "Mercor",
+    "supportEmail": "",
+    "description": "",
+    "applicationProcess": ["Apply through the job posting."],
+    "subjectSuffix": "CapitexAI",
     "outputFormat": "html",
 }
 
@@ -67,10 +61,10 @@ STEMSYNCAI_CONFIG = {
     "clientId": "stemsyncai",
     "displayName": "STEMSyncAI",
     "defaultCommitment": "10-40 hrs/week",
-    "supportEmail": "support@mercor.com",
-    "description": MERCOR_CONFIG["description"],
-    "applicationProcess": MERCOR_CONFIG["applicationProcess"],
-    "subjectSuffix": "Mercor",
+    "supportEmail": "",
+    "description": "",
+    "applicationProcess": ["Apply through the job posting."],
+    "subjectSuffix": "STEMSyncAI",
     "outputFormat": "html",
 }
 
@@ -78,10 +72,10 @@ LINGUASENSEAI_CONFIG = {
     "clientId": "linguasenseai",
     "displayName": "LinguaSenseAI",
     "defaultCommitment": "10-40 hrs/week",
-    "supportEmail": "support@mercor.com",
-    "description": MERCOR_CONFIG["description"],
-    "applicationProcess": MERCOR_CONFIG["applicationProcess"],
-    "subjectSuffix": "Mercor",
+    "supportEmail": "",
+    "description": "",
+    "applicationProcess": ["Apply through the job posting."],
+    "subjectSuffix": "LinguaSenseAI",
     "outputFormat": "html",
 }
 
@@ -89,10 +83,10 @@ DESIGNMESHAI_CONFIG = {
     "clientId": "designmeshai",
     "displayName": "DesignMeshAI",
     "defaultCommitment": "10-40 hrs/week",
-    "supportEmail": "support@mercor.com",
-    "description": MERCOR_CONFIG["description"],
-    "applicationProcess": MERCOR_CONFIG["applicationProcess"],
-    "subjectSuffix": "Mercor",
+    "supportEmail": "",
+    "description": "",
+    "applicationProcess": ["Apply through the job posting."],
+    "subjectSuffix": "DesignMeshAI",
     "outputFormat": "html",
 }
 

@@ -583,20 +583,25 @@ describe('Job Weaver frontend regressions', () => {
     expect(screen.getByRole('textbox', { name: 'LinkedIn title' })).toHaveValue('Original title from the JD');
   });
 
-  it('includes domain output selection in the last-run cache identity', async () => {
+  it.each([
+    { outputVersion: 'v4', changeSelection: false },
+    { outputVersion: 'v4.dp2', changeSelection: true }
+  ])('regenerates a domain draft for $outputVersion with changeSelection=$changeSelection', async ({ outputVersion, changeSelection }) => {
     localStorage.setItem(LAST_RUN_CACHE_KEY, JSON.stringify(cachedRun({
       client: 'domain_page',
+      outputVersion,
       isDomainView: true,
       jobUrl: ''
     })));
     vi.mocked(fetch).mockResolvedValue(jsonResponse(generatedResult({
+      version: 'v4.dp2',
       inmail_draft: '<p>Fresh domain email</p>',
       email: '',
       is_domain_page: true
     })));
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Domain Page' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Job Description' }));
+    if (changeSelection) fireEvent.click(await screen.findByRole('button', { name: 'Job Description' }));
     fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
       target: { value: 'Same raw JD' }
     });

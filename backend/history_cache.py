@@ -23,8 +23,10 @@ import uuid
 
 if __package__:
     from .clients import DEFAULT_CLIENT
+    from .clients.domain_pages import DOMAIN_PAGE_KEYS, DOMAIN_PAGE_TEMPLATE_REVISION
 else:
     from clients import DEFAULT_CLIENT
+    from clients.domain_pages import DOMAIN_PAGE_KEYS, DOMAIN_PAGE_TEMPLATE_REVISION
 
 
 def _bounded_int(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -127,6 +129,8 @@ def _compute_key(
         "raw_jd": clean_text_for_hash(raw_jd),
         "url": normalize_url_for_hash(url),
     }
+    if payload["client"] in DOMAIN_PAGE_KEYS:
+        payload["domain_page_template_revision"] = DOMAIN_PAGE_TEMPLATE_REVISION
     encoded = json.dumps(
         payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
     )

@@ -1,40 +1,49 @@
-"""
-Formatters for the 8 Domain Pages.
-Each formatter subclasses MercorFormatter and implements both `format_jd` and `format_email`
-to produce the exact structure and formatting shown in the LinkedIn JD and InMail Draft specifications.
-
-Rules:
-1. Hyperlinks are explicitly styled in blue (#0066cc) on both <a> and inner elements with !important.
-2. Mercor CAN be mentioned on InMails (format_email), but MUST NOT be mentioned on JDs (format_jd).
-3. Crossing Hurdles is ONLY mentioned on Crossing Hurdles domain page itself. All other 7 domain pages avoid mentioning Crossing Hurdles completely.
-"""
+"""Job descriptions and outreach emails for the eight recruiting pages."""
 
 import re
+from urllib.parse import unquote
+
 try:
-    from .mercorFormatter import MercorFormatter
-    from .base import escape_html, omit_empty_html_sections, prepare_html_data, safe_href
+    from .base import ClientFormatter, escape_html, omit_empty_html_sections, prepare_html_data, safe_href
     from ..policy_utils import is_prohibited_eligibility, remove_prohibited_sentences
 except ImportError:
-    from formatters.mercorFormatter import MercorFormatter
-    from formatters.base import escape_html, omit_empty_html_sections, prepare_html_data, safe_href
+    from formatters.base import ClientFormatter, escape_html, omit_empty_html_sections, prepare_html_data, safe_href
     from policy_utils import is_prohibited_eligibility, remove_prohibited_sentences
 
 
+# This externally hosted playbook is specifically for the retired platform.
+_PLAYBOOK_ID = "1xYe9X4t2Bv6BEScXwwvix35Kmlc92xiulEpBDLcCZb8"
+_APPLICATION_ACTION = re.compile(
+    r"\b(?:apply\s+(?:at|through|on|via|here|using|for this role|to (?:Mercor|this role))|"
+    r"sign (?:in|up)|log in|register (?:at|on|with|for)|"
+    r"(?:create|access|open|visit|complete|submit|take|activate|click|upload|contact|reach out)\b"
+    r".*?\b(?:account|profile|dashboard|assessment|application|link|interview|resume|support|platform|form))\b",
+    re.IGNORECASE,
+)
+
+
+def contains_retired_reference(value: str) -> bool:
+    target = unquote(value)
+    return "mercor" in target.casefold() or _PLAYBOOK_ID in target
+
+
 def scrub_all_client_orgs_from_jd(text: str) -> str:
-    """
-    Guarantees ABSOLUTELY ZERO occurrence of Mercor, Cincinnatus, or client platform names in JDs (format_jd).
-    Removes/replaces all variations, URLs, possessives, and brand references without adding explicit confidentiality notes.
-    """
+    """Remove source-platform names and contact details from Domain Page copy."""
     if not text:
         return ""
-    
-    # 1. URLs and email replacements
-    text = re.sub(r'(?i)https?://[^\s<"]*mercor[^\s<"]*', '#', text)
-    text = re.sub(r'(?i)\b[A-Za-z0-9._%+-]+@mercor\.com\b', 'support@jobweaver.com', text)
-    text = re.sub(r'(?i)\bwork\.mercor\.com\b', 'app.jobweaver.com', text)
-    text = re.sub(r'(?i)\bmercor\.com\b', 'jobweaver.com', text)
-    
-    # 2. Specific phrases
+
+    text = re.sub(
+        r"""(?i)https?://[^\s<>"']+""",
+        lambda match: "" if contains_retired_reference(match[0]) else match[0],
+        text,
+    )
+    text = re.sub(
+        r"(?i)\b(?:[\w.%+-]+@)?(?:[\w-]+\.)*mercor\.com\b(?:/[^\s<>\"']*)?",
+        "",
+        text,
+    )
+
+    # Specific phrases
     text = re.sub(r'(?i)\bMercor[\'’]?s?\s+projects?\b', 'AI projects', text)
     text = re.sub(r'(?i)\bMercor[\'’]?s?\s+platform\b', 'AI platform', text)
     text = re.sub(r'(?i)\bMercor[\'’]?s?\s+account\b', 'account', text)
@@ -60,15 +69,50 @@ def scrub_all_client_orgs_from_jd(text: str) -> str:
         text,
     )
     
-    # 3. Direct word/possessive removal for Mercor and Cincinnatus
+    # Direct word/possessive removal for Mercor and Cincinnatus
     text = re.sub(r'(?i)\bMercor[\'’]?s?\b', '', text)
     text = re.sub(r'(?i)\bCincinnatus[\'’]?s?(?:\s*AI)?\b', '', text)
     
-    # 4. Clean up trailing/leading spaces, double spaces, orphaned prepositions
+    # Clean up trailing/leading spaces, double spaces, orphaned prepositions
     text = re.sub(r'(?i)\b(?:at|on|with|by|for)\s+(?=\s*[\.,<\?!]|$)', '', text)
     text = re.sub(r'\s*,\s*,', ',', text)
     text = re.sub(r'\s{2,}', ' ', text)
     return omit_empty_html_sections(text)
+
+
+def clean_domain_text(text: str) -> str:
+    if not (contains_retired_reference(text) or "cincinnatus" in text.casefold()):
+        return text
+
+    # Drop platform-specific applicant instructions while preserving role details
+    # in adjacent sentences.
+    pieces = re.split(r"(?<=[.!?])\s+|[\r\n]+", text)
+    kept = [
+        piece for piece in pieces
+        if not (contains_retired_reference(piece) and _APPLICATION_ACTION.search(piece))
+    ]
+    return scrub_all_client_orgs_from_jd(" ".join(kept)).strip()
+
+
+def clean_domain_page_data(data: dict) -> dict:
+    """Clean extracted fields before they become titles, links, or rendered HTML."""
+    cleaned = {}
+    for key, value in data.items():
+        if key == "link" and isinstance(value, str):
+            cleaned[key] = "" if contains_retired_reference(value) else value
+        elif isinstance(value, str):
+            cleaned[key] = clean_domain_text(value)
+        elif isinstance(value, list):
+            entries = [clean_domain_text(item) if isinstance(item, str) else item for item in value]
+            cleaned[key] = [item for item in entries if item != ""]
+        elif key == "justifications" and isinstance(value, dict):
+            cleaned[key] = {
+                clean_domain_text(label): clean_domain_text(reason)
+                for label, reason in value.items() if isinstance(reason, str)
+            }
+        else:
+            cleaned[key] = value
+    return cleaned
 
 
 def sanitize_inline_geography(text: str, is_jd: bool = False) -> str:
@@ -122,7 +166,7 @@ def clean_bullets(bullets, is_jd: bool = False) -> list:
 
 
 def sanitize_format_data(data: dict, is_jd: bool = False) -> dict:
-    clean_data = dict(data)
+    clean_data = clean_domain_page_data(data)
     
     # Sanitize all string fields
     string_fields = ["role", "type", "pay", "commitment", "role_overview", "who_this_is_for", "client_desc", "where_you_will"]
@@ -144,11 +188,11 @@ def make_blue_link(url: str, text: str) -> str:
     safe_url = safe_href(url)
     safe_text = escape_html(text)
     if not safe_url:
-        return f'<span style="color: #0066cc !important; font-weight: bold;">{safe_text}</span>'
+        return safe_text
     return f'<a href="{safe_url}" style="color: #0066cc !important; text-decoration: underline;"><span style="color: #0066cc !important; text-decoration: underline; font-weight: bold;">{safe_text}</span></a>'
 
 
-class CrossingHurdlesFormatter(MercorFormatter):
+class CrossingHurdlesFormatter(ClientFormatter):
     """Page 1: Crossing Hurdles JD & InMail Draft"""
     def format_jd(self, data: dict) -> str:
         data = sanitize_format_data(data, is_jd=True)
@@ -206,39 +250,22 @@ class CrossingHurdlesFormatter(MercorFormatter):
 
         link_html = make_blue_link(link, role)
 
+        apply_section = f"<b>Apply here (reviewed on a rolling basis):</b><br>\n{link_html}{pay_display}<br><br>" if link else ""
+
         email = f"""Hi {{firstName}},<br><br>
 
-I'm from <b>Crossing Hurdles</b>, Based on your profile, we think you could be a strong fit for the {link_html} position at <b>Mercor</b>.<br><br>
+I'm from <b>Crossing Hurdles</b>. Based on your profile, we think you could be a strong fit for the {link_html} position.<br><br>
 
-<b>Organization:</b> Mercor<br>
 <b>Referral by:</b> Crossing Hurdles<br>
 <b>Role:</b> {role}<br>
 <b>Type:</b> {role_type}<br>
 {pay_row}<b>Location:</b> {location}<br><br>
 
-<b>Application Process</b>
-<ul>
-<li>Click the Mercor application link provided in this message.</li>
-<li>Create a Mercor account if you are a new user, or sign in to your existing account.</li>
-<li>Once signed in, submit your application for the role to complete the application process.</li>
-</ul><br>
-
-<b>Apply here (reviewed on a rolling basis):</b><br>
-{link_html}{pay_display}<br><br>
-
-<b>You can also checkout these Opportunities as well:</b><br><br>
-
-<b>Take Steps to Boost Your Profile:</b>
-<ul>
-<li>Need tips to improve your chances of selection? Check out the {make_blue_link("https://docs.google.com/document/d/1xYe9X4t2Bv6BEScXwwvix35Kmlc92xiulEpBDLcCZb8/edit?usp=sharing", "Interview Preparation Playbook")}</li>
-<li>You can strengthen your profile through the {make_blue_link("https://work.mercor.com/home?tab=assessments&referralCode=c88e7e37-c849-4793-a401-f58c8615e4c7", "Assessment tab")} in your dashboard. Completing skill based assessments can help unlock future opportunities, including roles you have not applied to or roles that may not be publicly listed.</li>
-</ul><br>
-
-<i>P.S. For immediate support, contact support@mercor.com</i>""".strip()
+{apply_section}""".strip()
         return omit_empty_html_sections(email)
 
 
-class CodeGeniusRecruitFormatter(MercorFormatter):
+class CodeGeniusRecruitFormatter(ClientFormatter):
     """Page 2: CodeGeniusRecruit JD & InMail Draft"""
     def format_jd(self, data: dict) -> str:
         data = sanitize_format_data(data, is_jd=True)
@@ -290,39 +317,29 @@ class CodeGeniusRecruitFormatter(MercorFormatter):
         location = "Remote"
         overview = data.get("role_overview") or data.get("where_you_will") or ""
 
-        highlights = " | ".join(part for part in ["Mercor", location, role_type, pay] if part)
+        highlights = " | ".join(part for part in [location, role_type, pay] if part)
         link_html = make_blue_link(link, role)
+
+        apply_section = f"<b>To apply, kindly use the link below:</b><br>\n{link_html}<br><br>" if link else ""
 
         email = f"""Hi {{firstName}},<br><br>
 
-I'm from <b>CodeGeniusRecruit</b>. Based on your profile, we think you could be a strong fit for the {link_html} position at <b>Mercor</b>.<br><br>
+I'm from <b>CodeGeniusRecruit</b>. Based on your profile, we think you could be a strong fit for the {link_html} position.<br><br>
 
 <b>Role highlights:</b> {highlights}<br><br>
 
 We’d like to refer you for this opportunity. {overview}<br><br>
 
-<b>Application Process</b>
-<ul>
-<li>Open the Mercor application link included in this email.</li>
-<li>Register for a Mercor account if you do not already have one, or log in to your existing account.</li>
-<li>After signing in, submit your application for the role on Mercor.</li>
-</ul><br>
-
-<b>To apply, kindly use the link below:</b><br>
-{link_html}<br><br>
-
-<b>You can also checkout these Opportunities as well:</b><br><br>
+{apply_section}
 
 Since applications are reviewed on a rolling basis, earlier submissions receive priority consideration.<br><br>
-
-<i>P.S. For any queries or assistance, feel free to reach out at support@mercor.com</i><br><br>
 
 Best Regards,<br>
 CodeGeniusRecruit""".strip()
         return omit_empty_html_sections(email)
 
 
-class CuraSenseAIFormatter(MercorFormatter):
+class CuraSenseAIFormatter(ClientFormatter):
     """Page 3 & 4: CuraSenseAI JD & InMail Draft"""
     def format_jd(self, data: dict) -> str:
         data = sanitize_format_data(data, is_jd=True)
@@ -385,14 +402,15 @@ class CuraSenseAIFormatter(MercorFormatter):
         pay_row = f"<b>Pay:</b> {pay}<br>\n" if pay else ""
         link_html = make_blue_link(link, role)
 
+        apply_section = f"<b>Click below to apply and continue your application process:</b><br>\n{link_html}<br><br>" if link else ""
+
         email = f"""Hi {{firstName}},<br><br>
 
-I’m reaching out from <b>CuraSenseAI</b> to refer you for the role of {link_html} at <b>Mercor</b>.<br><br>
+I’m reaching out from <b>CuraSenseAI</b> to refer you for the role of {link_html}.<br><br>
 
 <b>About the Role</b><br>
 {overview}<br><br>
 
-<b>Organization:</b> Mercor<br>
 <b>Referred by:</b> CuraSenseAI<br>
 <b>Nature:</b> {location}<br>
 <b>Engagement Type:</b> {role_type}<br>
@@ -408,26 +426,14 @@ I’m reaching out from <b>CuraSenseAI</b> to refer you for the role of {link_ht
 {req_bullets}
 </ul><br>
 
-<b>Application Process</b>
-<ul>
-<li>Access the role using the Mercor application link below.</li>
-<li>Create a Mercor account or sign in to your existing account.</li>
-<li>Complete your application by submitting it for the role on Mercor.</li>
-</ul><br>
-
-<b>Click below to apply and continue your application process:</b><br>
-{link_html}<br><br>
-
-<b>You can also checkout these Opportunities as well:</b><br><br>
-
-<i>P.S. For any queries or assistance, feel free to reach out at support@mercor.com</i><br><br>
+{apply_section}
 
 Best Regards,<br>
 CuraSenseAI""".strip()
         return omit_empty_html_sections(email)
 
 
-class LegalTrustAIFormatter(MercorFormatter):
+class LegalTrustAIFormatter(ClientFormatter):
     """Page 5: LegalTrustAI JD & InMail Draft"""
     def format_jd(self, data: dict) -> str:
         data = sanitize_format_data(data, is_jd=True)
@@ -487,13 +493,14 @@ class LegalTrustAIFormatter(MercorFormatter):
         pay_row = f"<b>Compensation:</b> {pay}<br>\n" if pay else ""
         link_html = make_blue_link(link, role)
 
+        apply_section = f"<b>Apply Here:</b> {link_html}<br><br>" if link else ""
+
         email = f"""Hi {{firstName}},<br><br>
 
-I’m reaching out from <b>LegalTrustAI</b> to refer you for a remote opportunity at <b>Mercor</b>.<br><br>
+I’m reaching out from <b>LegalTrustAI</b> to refer you for a remote opportunity.<br><br>
 
 <b>Position Details</b><br>
 {link_html}<br>
-<b>Organisation:</b> Mercor<br>
 <b>Referred by:</b> LegalTrustAI<br>
 {pay_row}<b>Location:</b> {location}<br><br>
 
@@ -502,25 +509,14 @@ I’m reaching out from <b>LegalTrustAI</b> to refer you for a remote opportunit
 {resp_bullets}
 </ul><br>
 
-<b>Application Process</b>
-<ul>
-<li>Visit the Mercor application page using the link provided.</li>
-<li>Sign up for a Mercor account if you are a new user, or sign in if you already have one.</li>
-<li>Once logged in, submit your application to complete the process.</li>
-</ul><br>
-
-<b>Apply Here:</b> {link_html}<br><br>
-
-<b>You can also checkout these Opportunities as well:</b><br><br>
-
-<i>P.S. For any queries or assistance, feel free to reach out at support@mercor.com</i><br><br>
+{apply_section}
 
 Best Regards,<br>
 LegalTrustAI""".strip()
         return omit_empty_html_sections(email)
 
 
-class CapitexAIFormatter(MercorFormatter):
+class CapitexAIFormatter(ClientFormatter):
     """Page 6: CapitexAI JD & InMail Draft"""
     def format_jd(self, data: dict) -> str:
         data = sanitize_format_data(data, is_jd=True)
@@ -581,9 +577,11 @@ class CapitexAIFormatter(MercorFormatter):
         highlights = " | ".join(highlights_parts)
         link_html = make_blue_link(link, role)
 
+        apply_section = f"<b>Apply Here:</b> {link_html}<br><br>" if link else ""
+
         email = f"""Hi {{firstName}},<br><br>
 
-I’m reaching out from <b>Capitex AI</b> to refer you for the role of {link_html} at <b>Mercor</b>.<br><br>
+I’m reaching out from <b>Capitex AI</b> to refer you for the role of {link_html}.<br><br>
 
 <b>{highlights}</b><br><br>
 
@@ -593,25 +591,14 @@ I’m reaching out from <b>Capitex AI</b> to refer you for the role of {link_htm
 <b>Scope of Work</b><br>
 {scope}<br><br>
 
-<b>Application Process</b>
-<ul>
-<li>Open the Mercor application link provided in this email.</li>
-<li>Create your Mercor account if needed, or sign in to your existing account.</li>
-<li>After signing in, submit your application for the role on Mercor to complete your application.</li>
-</ul><br>
-
-<b>Apply Here:</b> {link_html}<br><br>
-
-<b>You can also checkout these Opportunities as well:</b><br><br>
-
-<i>P.S. For immediate support, contact support@mercor.com</i><br><br>
+{apply_section}
 
 Best Regards,<br>
 CapitexAI""".strip()
         return omit_empty_html_sections(email)
 
 
-class STEMSyncAIFormatter(MercorFormatter):
+class STEMSyncAIFormatter(ClientFormatter):
     """Page 7: STEMSyncAI JD & InMail Draft"""
     def format_jd(self, data: dict) -> str:
         data = sanitize_format_data(data, is_jd=True)
@@ -669,9 +656,11 @@ class STEMSyncAIFormatter(MercorFormatter):
         highlights = " | ".join(part for part in [location, role_type, pay] if part)
         link_html = make_blue_link(link, role)
 
+        apply_section = f"<b>If interested, kindly apply on the link below:</b><br>\n{link_html}<br><br>" if link else ""
+
         email = f"""Hi {{firstName}},<br><br>
 
-I'm from <b>STEMSyncAI</b> and would like to refer you for the role of {link_html} at <b>Mercor</b>.<br><br>
+I'm from <b>STEMSyncAI</b> and would like to refer you for the role of {link_html}.<br><br>
 
 <b>About the Role:</b>
 <ul>
@@ -679,26 +668,14 @@ I'm from <b>STEMSyncAI</b> and would like to refer you for the role of {link_htm
 {resp_bullets}
 </ul><br>
 
-<b>Application Process</b>
-<ul>
-<li>Use the Mercor application link provided below.</li>
-<li>Create a Mercor account or sign in with your existing account.</li>
-<li>Complete the application process by submitting your application on Mercor.</li>
-</ul><br>
-
-<b>If interested, kindly apply on the link below:</b><br>
-{link_html}<br><br>
-
-<b>You can also checkout these Opportunities as well:</b><br><br>
-
-<i>P.S. Incase of any queries please reach out to Mercor support at support@mercor.com.</i><br><br>
+{apply_section}
 
 Best Regards,<br>
 STEMSyncAI""".strip()
         return omit_empty_html_sections(email)
 
 
-class LinguaSenseAIFormatter(MercorFormatter):
+class LinguaSenseAIFormatter(ClientFormatter):
     """Page 8 & 9: LinguaSenseAI JD & InMail Draft"""
     def format_jd(self, data: dict) -> str:
         data = sanitize_format_data(data, is_jd=True)
@@ -761,9 +738,11 @@ class LinguaSenseAIFormatter(MercorFormatter):
         pay_row = f"<b>Pay:</b> {pay}<br>\n" if pay else ""
         link_html = make_blue_link(link, role)
 
+        apply_section = f"<b>Click here to complete your application for: {link_html}</b><br><br>" if link else ""
+
         email = f"""Hi {{firstName}},<br><br>
 
-I'm from <b>LinguaSenseAI</b> and reaching out to refer you for a {link_html} opportunity at <b>Mercor</b>.<br><br>
+I'm from <b>LinguaSenseAI</b> and reaching out to refer you for a {link_html} opportunity.<br><br>
 
 <b>Role Overview</b><br>
 {overview}<br><br>
@@ -782,25 +761,14 @@ I'm from <b>LinguaSenseAI</b> and reaching out to refer you for a {link_html} op
 {req_bullets}
 </ul><br>
 
-<b>Application Process</b>
-<ul>
-<li>Open the Mercor application link provided in this email.</li>
-<li>Create a Mercor account if required, or sign in to your existing account.</li>
-<li>Follow the instructions on Mercor and submit your application for the role to complete the application process.</li>
-</ul><br>
-
-<b>Click here to complete your application for: {link_html}</b><br><br>
-
-<b>You can also checkout these Opportunities as well:</b><br><br>
-
-<i>P.S. If you have any queries, you can contact Mercor support at support@mercor.com.</i><br><br>
+{apply_section}
 
 Best Regards,<br>
 LinguaSenseAI""".strip()
         return omit_empty_html_sections(email)
 
 
-class DesignMeshAIFormatter(MercorFormatter):
+class DesignMeshAIFormatter(ClientFormatter):
     """Page 10 & 11: DesignMeshAI JD & InMail Draft"""
     def format_jd(self, data: dict) -> str:
         data = sanitize_format_data(data, is_jd=True)
@@ -866,14 +834,15 @@ class DesignMeshAIFormatter(MercorFormatter):
         pay_row = f"<b>Pay:</b> {pay}<br>\n" if pay else ""
         link_html = make_blue_link(link, role)
 
+        apply_section = f"<b>Apply here:</b> {link_html}<br><br>" if link else ""
+
         email = f"""Hi {{firstName}},<br><br>
 
-I'm reaching out from <b>DesignMeshAI</b> to refer you for the role of {link_html} at <b>Mercor</b>.<br><br>
+I'm reaching out from <b>DesignMeshAI</b> to refer you for the role of {link_html}.<br><br>
 
 <b>About the Role</b><br>
 {overview}<br><br>
 
-<b>Organization:</b> Mercor<br>
 <b>Referred by:</b> DesignMeshAI<br>
 <b>Engagement:</b> {role_type}<br>
 {pay_row}<b>Mode:</b> {location}<br><br>
@@ -888,18 +857,7 @@ I'm reaching out from <b>DesignMeshAI</b> to refer you for the role of {link_htm
 {req_bullets}
 </ul><br>
 
-<b>Application Process</b>
-<ul>
-<li>Click the Mercor application link shared in this email.</li>
-<li>Sign up for a Mercor account if required, or log in to continue.</li>
-<li>After accessing your account, submit your application to finalize the process.</li>
-</ul><br>
-
-<b>Apply here:</b> {link_html}<br><br>
-
-<b>You can also checkout these Opportunities as well:</b><br><br>
-
-<i>P.S. For immediate support, contact support@mercor.com</i><br><br>
+{apply_section}
 
 Best Regards,<br>
 DesignMeshAI""".strip()

@@ -33,6 +33,7 @@ const LAST_RUN_CACHE_KEY = 'job_weaver_last_run_v3';
 const LEGACY_V2_LAST_RUN_CACHE_KEY = 'job_weaver_last_run_v2';
 const LEGACY_LAST_RUN_CACHE_KEY = 'job_weaver_last_run';
 const CURRENT_OUTPUT_VERSION = 'v4';
+const DOMAIN_PAGE_OUTPUT_VERSION = `${CURRENT_OUTPUT_VERSION}.dp2`;
 const HISTORY_CACHE_KEY = 'job_weaver_history_v2';
 const LEGACY_HISTORY_CACHE_KEY = 'job_weaver_history';
 const DETAIL_CACHE_PREFIX = 'jw_detail_v2_';
@@ -819,7 +820,7 @@ export default function App() {
     const currentSelection = { ...outputCheckmarks };
 
     if (lastRunData &&
-      lastRunData.outputVersion === CURRENT_OUTPUT_VERSION &&
+      lastRunData.outputVersion === (client === 'domain_page' ? DOMAIN_PAGE_OUTPUT_VERSION : CURRENT_OUTPUT_VERSION) &&
       typeof lastRunData.rawJd === "string" &&
       lastRunData.rawJd.trim() === rawJd.trim() &&
       (lastRunData.jobUrl || "").trim() === jobUrl.trim() &&
