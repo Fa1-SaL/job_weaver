@@ -21,6 +21,11 @@ from typing import Any, Dict, Iterator, List, Mapping, Optional
 from urllib.parse import urlsplit, urlunsplit
 import uuid
 
+if __package__:
+    from .clients import DEFAULT_CLIENT
+else:
+    from clients import DEFAULT_CLIENT
+
 
 def _bounded_int(name: str, default: int, minimum: int, maximum: int) -> int:
     try:
@@ -116,7 +121,7 @@ def _compute_key(
 ) -> str:
     payload = {
         "cache_version": CACHE_SCHEMA_VERSION,
-        "client": (client or "mercor").strip().casefold(),
+        "client": (client or DEFAULT_CLIENT).strip().casefold(),
         "output_selection": normalize_output_selection(output_selection),
         "owner_id": (owner_id or "local").strip(),
         "raw_jd": clean_text_for_hash(raw_jd),

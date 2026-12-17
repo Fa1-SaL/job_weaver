@@ -34,7 +34,7 @@ load_dotenv(dotenv_path=_BACKEND_DIR.parent / ".env")
 
 if __package__:
     from .boolean_generator import generate_boolean_string
-    from .clients import SUPPORTED_CLIENTS
+    from .clients import DEFAULT_CLIENT, SUPPORTED_CLIENTS
     from .history_cache import (
         CACHE_SCHEMA_VERSION,
         GenerationLockTimeout,
@@ -55,7 +55,7 @@ if __package__:
     from .llm_jd_parser import get_valid_llm_output
 else:
     from boolean_generator import generate_boolean_string
-    from clients import SUPPORTED_CLIENTS
+    from clients import DEFAULT_CLIENT, SUPPORTED_CLIENTS
     from history_cache import (
         CACHE_SCHEMA_VERSION,
         GenerationLockTimeout,
@@ -182,7 +182,7 @@ class JDRequest(BaseModel):
 
     raw_jd: str = Field(max_length=MAX_RAW_JD_CHARS)
     url: Optional[str] = Field(default=None, max_length=2_048)
-    client: str = Field(default="mercor", min_length=1, max_length=64)
+    client: str = Field(default=DEFAULT_CLIENT, min_length=1, max_length=64)
     output_selection: Optional[OutputSelection] = None
 
     @field_validator("url", mode="before")

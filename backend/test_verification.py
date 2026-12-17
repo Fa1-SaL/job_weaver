@@ -359,7 +359,7 @@ def test_policy_enforcement_and_preservation():
                 "Applicants must reside in Canada."
             ),
         ),
-        "mercor",
+        "micro1",
     )
 
     joined_requirements = " ".join(normalized["requirements"])
@@ -419,7 +419,7 @@ def test_policy_enforcement_and_preservation():
                 "Use two years of relevant experience to evaluate records."
             )
         ),
-        "mercor",
+        "micro1",
     )["where_you_will"]
     assert "India" not in normalized_where
     assert "two years" not in normalized_where.lower()
@@ -431,7 +431,7 @@ def test_policy_enforcement_and_preservation():
                 "Use 5 years of professional experience to evaluate records."
             ]
         ),
-        "mercor",
+        "micro1",
     )["role_responsibilities"]
     assert responsibility_policy == [
         "Use strong relevant experience to evaluate records."
@@ -491,7 +491,7 @@ def test_missing_fields_and_location_output():
     assert "Key Responsibilities" not in cura_output
     assert "Candidate Profile" not in cura_output
 
-    for client_id in ("mercor", "micro1", "turing"):
+    for client_id in ("micro1", "turing"):
         jd_output = get_formatter(client_id).format_jd(missing_data)
         assert "Role Responsibilities" not in jd_output, client_id
         assert "<b>Requirements" not in jd_output, client_id
@@ -516,7 +516,7 @@ def test_missing_fields_and_location_output():
             requirements=["Strong Python skills."],
             who_this_is_for="Python analysts.",
         ),
-        "mercor",
+        "micro1",
     )
     assert single_real_data["role_responsibilities"] == ["Validate the supplied dataset."]
     assert single_real_data["requirements"] == ["Strong Python skills."]
@@ -524,7 +524,7 @@ def test_missing_fields_and_location_output():
 
     empty_real_data = normalize_data(
         _base_formatter_data(role_responsibilities=[], requirements=[]),
-        "mercor",
+        "micro1",
     )
     assert empty_real_data["role_responsibilities"] == []
     assert empty_real_data["requirements"] == []
@@ -647,12 +647,12 @@ def test_schema_role_and_normalizer_regressions():
             type="Contract - US only",
             pay="$30/hour for US residents only",
         ),
-        "mercor",
+        "micro1",
     )
     assert scalar_policy["role"] == "Data Analyst"
     assert scalar_policy["type"] == "Contract"
     assert scalar_policy["pay"] == "$30/hour"
-    for standard_client in ("mercor", "micro1", "turing"):
+    for standard_client in ("micro1", "turing"):
         scalar_output = get_formatter(standard_client).format_jd(
             _base_formatter_data(
                 role="18+ Data Analyst",
@@ -702,7 +702,7 @@ def test_schema_role_and_normalizer_regressions():
         parser.refine_classifications_with_higher_model = lambda *args, **kwargs: None
         source_role_result = parser.get_valid_llm_output(
             "18+ India-based AI Training - Data Annotator\nAbout the Role\nReview training data.",
-            client="mercor",
+            client="micro1",
         )
     finally:
         parser.generate_llm_output = original_generate
@@ -729,7 +729,7 @@ def test_schema_role_and_normalizer_regressions():
     try:
         parser.generate_llm_output = lambda *args, **kwargs: calls.append(1) or "not-json"
         try:
-            parser.get_valid_llm_output("Job Title: Data Analyst", client="mercor")
+            parser.get_valid_llm_output("Job Title: Data Analyst", client="micro1")
             raise AssertionError("Invalid JSON must not produce a successful placeholder result")
         except ValueError as exc:
             assert "valid structured output" in str(exc)

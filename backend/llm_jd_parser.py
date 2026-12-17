@@ -9,14 +9,14 @@ from dotenv import load_dotenv
 
 # ── Registry imports ─────────────────────────────────────────────────────────
 try:  # Package import (``backend.llm_jd_parser``)
-    from .clients import get_client_config, CLIENT_REGISTRY, SUPPORTED_CLIENTS, DOMAIN_PAGE_KEYS
+    from .clients import get_client_config, CLIENT_REGISTRY, DEFAULT_CLIENT, SUPPORTED_CLIENTS, DOMAIN_PAGE_KEYS
     from .formatters import get_formatter
     from .formatters.base import sanitize_http_url
     from .formatters.domainPagesFormatter import scrub_all_client_orgs_from_jd
     from .policy_utils import is_geography_constraint, is_prohibited_eligibility, remove_prohibited_sentences, sanitize_scalar_eligibility
     from .prompts import get_prompt
 except ImportError:  # Script import from the backend working directory
-    from clients import get_client_config, CLIENT_REGISTRY, SUPPORTED_CLIENTS, DOMAIN_PAGE_KEYS
+    from clients import get_client_config, CLIENT_REGISTRY, DEFAULT_CLIENT, SUPPORTED_CLIENTS, DOMAIN_PAGE_KEYS
     from formatters import get_formatter
     from formatters.base import sanitize_http_url
     from formatters.domainPagesFormatter import scrub_all_client_orgs_from_jd
@@ -71,7 +71,7 @@ OUTPUT_SCHEMA = {
 
 # ── 1. LLM Call ───────────────────────────────────────────────────────────────
 
-def generate_llm_output(raw_jd: str, client_name: str = "mercor") -> str:
+def generate_llm_output(raw_jd: str, client_name: str = DEFAULT_CLIENT) -> str:
     """Takes a raw JD, sends to LLM, returns raw JSON response text."""
     config = get_client_config(client_name)
     prompt_template = get_prompt(client_name)
@@ -110,7 +110,7 @@ def generate_llm_output(raw_jd: str, client_name: str = "mercor") -> str:
 
 def normalize_client(client: str) -> str:
     if not client or "default" in client.lower():
-        return "mercor"
+        return DEFAULT_CLIENT
     return client.strip().lower()
 
 VALID_JOB_FUNCTIONS = [
@@ -1094,7 +1094,7 @@ Job Description:
 
 # ── 6. Main wrapper ───────────────────────────────────────────────────────────
 
-def get_valid_llm_output(raw_jd: str, url: str = None, client: str = "mercor") -> dict:
+def get_valid_llm_output(raw_jd: str, url: str = None, client: str = DEFAULT_CLIENT) -> dict:
     # Normalise to lowercase registry key
     client_id = client.strip().lower()
 
@@ -1298,7 +1298,7 @@ We consider all qualified applicants without regard to legally protected charact
 link - https://work.mercor.com/explore?listingId=list_AAABnSLJvfVX3RBDlENFN7tC
     """
 
-    for test_client in ["mercor", "micro1", "turing"]:
+    for test_client in ["micro1", "turing"]:
         print(f"\n\n{'='*60}")
         print(f"--- Running Test: client={test_client} ---")
         print('='*60)

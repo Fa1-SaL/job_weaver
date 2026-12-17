@@ -52,6 +52,14 @@ function getInitialColorTheme(): ColorTheme {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+const DEFAULT_CLIENT = 'micro1';
+const TARGETS = [
+  { id: DEFAULT_CLIENT, name: "Micro1" },
+  { id: "turing", name: "Turing" },
+  { id: "domain_page", name: "Domain Page" },
+  { id: "boolean_string", name: "Boolean String" }
+];
+
 const DOMAIN_PAGES = new Set([
   'crossing_hurdles',
   'codegeniusrecruit',
@@ -379,7 +387,7 @@ function splitParts(text: string) {
 export default function App() {
   const [colorTheme, setColorTheme] = useState<ColorTheme>(getInitialColorTheme);
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [client, setClient] = useState('mercor');
+  const [client, setClient] = useState(DEFAULT_CLIENT);
   const [jobUrl, setJobUrl] = useState('');
   const [rawJd, setRawJd] = useState('');
   const [structuredJd, setStructuredJd] = useState('');
@@ -535,13 +543,11 @@ export default function App() {
         setRawJd(restoredRawJd);
         setJobUrl(restoredJobUrl);
         setOutputCheckmarks(restoredSelection);
-        if (payload._client) {
-          if (DOMAIN_PAGES.has(payload._client)) {
-            setClient("domain_page");
-            setDomainPageSelection(payload._client);
-          } else {
-            setClient(payload._client);
-          }
+        // Keep the original client on the cached run so a retired target's output
+        // cannot be reused for a new request under the default client.
+        setClient(TARGETS.some(target => target.id === restoredClient) ? restoredClient : DEFAULT_CLIENT);
+        if (DOMAIN_PAGES.has(payload._client)) {
+          setDomainPageSelection(payload._client);
         }
 
         const loadedTitles = normalizeStringArray(payload.titles);
@@ -1054,13 +1060,7 @@ export default function App() {
             <div className="card form-card">
               <div className="input-label" id="target-client-label">SELECT TARGET CLIENT</div>
               <div className="selection-grid client-grid" role="group" aria-labelledby="target-client-label">
-                {[
-                  { id: "mercor", name: "Mercor" },
-                  { id: "micro1", name: "Micro1" },
-                  { id: "turing", name: "Turing" },
-                  { id: "domain_page", name: "Domain Page" },
-                  { id: "boolean_string", name: "Boolean String" }
-                ].map((item) => {
+                {TARGETS.map((item) => {
                   const isSelected = client === item.id;
                   return (
                     <motion.button

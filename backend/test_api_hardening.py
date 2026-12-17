@@ -125,7 +125,7 @@ class ApiHardeningTests(unittest.TestCase):
 
     def test_validation_http_errors_and_size_limit(self) -> None:
         empty = self.client.post(
-            "/parse-jd", json={"raw_jd": "\t\r\n", "client": "mercor"}
+            "/parse-jd", json={"raw_jd": "\t\r\n", "client": "micro1"}
         )
         self.assertEqual(empty.status_code, 422)
 
@@ -133,7 +133,7 @@ class ApiHardeningTests(unittest.TestCase):
             "/parse-jd",
             json={
                 "raw_jd": "Valid input",
-                "client": "mercor",
+                "client": "micro1",
                 "url": "javascript:alert(1)",
             },
         )
@@ -155,7 +155,7 @@ class ApiHardeningTests(unittest.TestCase):
             api, "get_valid_llm_output", side_effect=RuntimeError("private detail")
         ):
             upstream = self.client.post(
-                "/parse-jd", json={"raw_jd": "Valid input", "client": "mercor"}
+                "/parse-jd", json={"raw_jd": "Valid input", "client": "micro1"}
             )
         self.assertEqual(upstream.status_code, 502)
         self.assertNotIn("private detail", upstream.text)
@@ -219,6 +219,20 @@ class ApiHardeningTests(unittest.TestCase):
             {"inmail": False, "jd": True},
         )
 
+    def test_default_and_explicit_micro1_share_cache_and_mercor_is_rejected(self) -> None:
+        payload = {"raw_jd": "Default target JD"}
+        with mock.patch.object(api, "get_valid_llm_output", return_value=_fake_result()) as generate:
+            default = self.client.post("/parse-jd", json=payload)
+            explicit = self.client.post("/parse-jd", json={**payload, "client": "micro1"})
+            removed = self.client.post("/parse-jd", json={**payload, "client": "Mercor"})
+
+        self.assertEqual(default.status_code, 200)
+        self.assertEqual(explicit.status_code, 200)
+        self.assertEqual(default.json()["id"], explicit.json()["id"])
+        self.assertTrue(explicit.json()["cached"])
+        self.assertEqual(removed.status_code, 422)
+        generate.assert_called_once_with("Default target JD", url=None, client="micro1")
+
     def test_identical_concurrent_requests_use_one_generation(self) -> None:
         calls = 0
         calls_lock = threading.Lock()
@@ -230,7 +244,7 @@ class ApiHardeningTests(unittest.TestCase):
             time.sleep(0.2)
             return _fake_result()
 
-        payload = {"raw_jd": "Concurrent JD", "client": "mercor"}
+        payload = {"raw_jd": "Concurrent JD", "client": "micro1"}
 
         def send_request() -> tuple[int, dict]:
             with TestClient(api.app) as client:
@@ -249,7 +263,7 @@ class ApiHardeningTests(unittest.TestCase):
         self.assertEqual(sorted(body["cached"] for _, body in responses), [False, True])
 
     def test_cache_key_version_selection_and_url_path_case(self) -> None:
-        common = ("Raw\tJD", "mercor")
+        common = ("Raw\tJD", "micro1")
         upper_path = history_cache.compute_cache_key(
             *common, "https://EXAMPLE.com/Jobs/A", "owner", {"inmail": True, "jd": False}
         )
@@ -280,7 +294,7 @@ class ApiHardeningTests(unittest.TestCase):
         with mock.patch.object(history_cache, "HISTORY_LIMIT", 3):
             history_cache.add_item(
                 "Bob JD",
-                "mercor",
+                "micro1",
                 None,
                 {"titles": [], "structured_data": {"role": "Bob Role"}},
                 owner_id="bob",
@@ -288,7 +302,7 @@ class ApiHardeningTests(unittest.TestCase):
             for index in range(4):
                 history_cache.add_item(
                     f"JD {index}",
-                    "mercor",
+                    "micro1",
                     None,
                     {"titles": [], "structured_data": {"role": f"Role {index}"}},
                     owner_id="alice",
@@ -303,7 +317,7 @@ class ApiHardeningTests(unittest.TestCase):
         script = (
             "import sys; import backend.history_cache as h; "
             "h.configure_history_database(sys.argv[1]); "
-            "h.add_item(sys.argv[2], 'mercor', None, {'titles': []}, owner_id='owner')"
+            "h.add_item(sys.argv[2], 'micro1', None, {'titles': []}, owner_id='owner')"
         )
         environment = dict(os.environ)
         environment["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -332,10 +346,10 @@ class ApiHardeningTests(unittest.TestCase):
             api, "get_valid_llm_output", return_value=_fake_result()
         ):
             first = self.client.post(
-                "/parse-jd", json={"raw_jd": "First JD", "client": "mercor"}
+                "/parse-jd", json={"raw_jd": "First JD", "client": "micro1"}
             )
             second = self.client.post(
-                "/parse-jd", json={"raw_jd": "Second JD", "client": "mercor"}
+                "/parse-jd", json={"raw_jd": "Second JD", "client": "micro1"}
             )
         self.assertEqual(first.status_code, 200)
         self.assertEqual(second.status_code, 429)

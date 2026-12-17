@@ -40,13 +40,13 @@ describe('Boolean String feature integration', () => {
     vi.stubGlobal('fetch', vi.fn());
   });
 
-  it('adds a fifth target card and gives Boolean mode only the job-description input', async () => {
+  it('defaults to Micro1 and gives Boolean mode only the job-description input', async () => {
     render(<App />);
     const targets = within(screen.getByRole('group', { name: 'SELECT TARGET CLIENT' }));
     expect(targets.getAllByRole('button').map(button => button.textContent)).toEqual([
-      'Mercor', 'Micro1', 'Turing', 'Domain Page', 'Boolean String'
+      'Micro1', 'Turing', 'Domain Page', 'Boolean String'
     ]);
-    expect(targets.getByRole('button', { name: 'Mercor' })).toHaveAttribute('aria-pressed', 'true');
+    expect(targets.getByRole('button', { name: 'Micro1' })).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(targets.getByRole('button', { name: 'Domain Page' }));
     expect(screen.getByRole('group', { name: 'OPTIONS' })).toBeInTheDocument();
