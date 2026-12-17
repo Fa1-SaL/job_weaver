@@ -198,6 +198,6 @@ Shortlisted candidates will receive a Take Home Assessment. Candidates who succe
 <li>For regular updates, you can follow our <a href="https://whatsapp.com/channel/0029Vb6eLrf23n3gz313El2h" style="color: #0066cc;">WhatsApp channel</a> for upcoming openings.</li>
 </ul>
 <br>
-<i>P.S. We're committed to addressing your queries, though responses may take longer than usual. Meanwhile, for immediate assistance, please reach out to <a href="mailto:support@turing.com" style="color: #0066cc;">support@turing.com</a></i>"""
+<i>P.S. We're committed to addressing your queries, though responses may take longer than usual. Meanwhile, for immediate assistance, please reach out to <a href="mailto:support@crossinghurdles.com" style="color: #0066cc;">support@crossinghurdles.com</a></i>"""
 
         return email_html.strip()
