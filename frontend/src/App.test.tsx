@@ -59,7 +59,7 @@ function cachedRun(overrides: Record<string, any> = {}) {
   return {
     rawJd: 'Same raw JD',
     jobUrl: 'https://old.example/job',
-    client: 'mercor',
+    client: 'micro1',
     domainPageSelection: 'crossing_hurdles',
     outputCheckmarks: { inmail: true, jd: true },
     structuredJd: '<p>Old cached JD</p>',
@@ -197,7 +197,7 @@ describe('Job Weaver frontend regressions', () => {
     const summary = {
       id: 'secure-history-id',
       timestamp: '2026-01-01T00:00:00Z',
-      client: 'mercor',
+      client: 'micro1',
       role: 'Secure role',
       raw_jd_snippet: 'Secure raw JD'
     };
@@ -214,7 +214,7 @@ describe('Job Weaver frontend regressions', () => {
             ...generatedResult({ id: undefined }),
             _raw_jd: 'Secure raw JD',
             _url: '',
-            _client: 'mercor'
+            _client: 'micro1'
           }
         });
       }
@@ -333,7 +333,7 @@ describe('Job Weaver frontend regressions', () => {
       expect(history).toEqual(expect.arrayContaining([
         expect.objectContaining({
           id: 'history-id',
-          client: 'mercor',
+          client: 'micro1',
           role: 'Locally saved role',
           raw_jd_snippet: 'A locally saved raw JD'
         })
@@ -432,7 +432,7 @@ describe('Job Weaver frontend regressions', () => {
     const summary = {
       id: 'unsafe-history-id',
       timestamp: '2026-01-01T00:00:00Z',
-      client: 'mercor',
+      client: 'micro1',
       role: 'History role'
     };
     vi.mocked(fetch).mockImplementation(async input =>
@@ -444,7 +444,7 @@ describe('Job Weaver frontend regressions', () => {
             ...generatedResult({ id: undefined }),
             jd: '<p onfocus="alert(1)">History <a href="javascript:alert(2)">link</a></p>',
             _raw_jd: 'History raw JD',
-            _client: 'mercor'
+            _client: 'micro1'
           }
         })
     );
@@ -457,6 +457,32 @@ describe('Job Weaver frontend regressions', () => {
     expect(editor.querySelector('a')).not.toHaveAttribute('href');
     const cached = JSON.parse(localStorage.getItem(`${DETAIL_CACHE_PREFIX}unsafe-history-id`)!);
     expect(cached.jd).not.toMatch(/onfocus|javascript:/i);
+  });
+
+  it('selects Micro1 for a new generation after viewing an old Mercor run', async () => {
+    const summary = { id: 'legacy-id', client: 'mercor', role: 'Legacy role' };
+    const detail = {
+      ...generatedResult(),
+      jd: '<p>Legacy JD</p>',
+      _raw_jd: 'Same raw JD',
+      _client: 'mercor'
+    };
+    vi.mocked(fetch).mockImplementation(async input => {
+      if (String(input).endsWith('/history')) return jsonResponse({ success: true, history: [summary] });
+      if (String(input).endsWith('/history/legacy-id')) return jsonResponse({ success: true, data: detail });
+      return jsonResponse(generatedResult());
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Load Output' }));
+    await screen.findByText('Legacy JD');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Input' }));
+    expect(screen.getByRole('button', { name: 'Micro1' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
+    await screen.findByText('Fresh JD');
+    const request = vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith('/parse-jd'));
+    expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({ raw_jd: 'Same raw JD', client: 'micro1' });
   });
 
   it('does not reuse last-run output when the job URL changes', async () => {
@@ -557,20 +583,25 @@ describe('Job Weaver frontend regressions', () => {
     expect(screen.getByRole('textbox', { name: 'LinkedIn title' })).toHaveValue('Original title from the JD');
   });
 
-  it('includes domain output selection in the last-run cache identity', async () => {
+  it.each([
+    { outputVersion: 'v4', changeSelection: false },
+    { outputVersion: 'v4.dp2', changeSelection: true }
+  ])('regenerates a domain draft for $outputVersion with changeSelection=$changeSelection', async ({ outputVersion, changeSelection }) => {
     localStorage.setItem(LAST_RUN_CACHE_KEY, JSON.stringify(cachedRun({
       client: 'domain_page',
+      outputVersion,
       isDomainView: true,
       jobUrl: ''
     })));
     vi.mocked(fetch).mockResolvedValue(jsonResponse(generatedResult({
+      version: 'v4.dp2',
       inmail_draft: '<p>Fresh domain email</p>',
       email: '',
       is_domain_page: true
     })));
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Domain Page' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Job Description' }));
+    if (changeSelection) fireEvent.click(await screen.findByRole('button', { name: 'Job Description' }));
     fireEvent.change(screen.getByLabelText('PASTE RAW JOB DESCRIPTION'), {
       target: { value: 'Same raw JD' }
     });
@@ -655,7 +686,7 @@ describe('Job Weaver frontend regressions', () => {
     const summary = {
       id: 'history-id',
       timestamp: '2026-01-01T00:00:00Z',
-      client: 'mercor',
+      client: 'micro1',
       role: 'Private role'
     };
     localStorage.setItem(LAST_RUN_CACHE_KEY, JSON.stringify(cachedRun()));
@@ -685,7 +716,7 @@ describe('Job Weaver frontend regressions', () => {
     const summary = {
       id: 'history-id',
       timestamp: '2026-01-01T00:00:00Z',
-      client: 'mercor',
+      client: 'micro1',
       role: 'Private role'
     };
     localStorage.setItem(HISTORY_CACHE_KEY, JSON.stringify([summary]));

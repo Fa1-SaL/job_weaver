@@ -15,7 +15,7 @@ function request(overrides: Partial<ProxyRequest> = {}): ProxyRequest {
     method: 'POST',
     url: '/api/parse-jd',
     headers: {},
-    body: { raw_jd: 'A valid JD', client: 'mercor' },
+    body: { raw_jd: 'A valid JD', client: 'micro1' },
     ...overrides
   };
 }
@@ -58,7 +58,7 @@ describe('Render API proxy', () => {
           origin: 'https://attacker.example',
           'content-type': 'application/json'
         },
-        body: { raw_jd: 'A valid JD', client: 'mercor' }
+        body: { raw_jd: 'A valid JD', client: 'micro1' }
       }),
       recorder.response,
       { env: VALID_ENV, fetchImpl }
@@ -69,7 +69,7 @@ describe('Render API proxy', () => {
     const headers = new Headers(init.headers);
     expect(url).toBe('https://job-weaver.onrender.com/parse-jd');
     expect(init.method).toBe('POST');
-    expect(init.body).toBe(JSON.stringify({ raw_jd: 'A valid JD', client: 'mercor' }));
+    expect(init.body).toBe(JSON.stringify({ raw_jd: 'A valid JD', client: 'micro1' }));
     expect(headers.get('authorization')).toBe('Bearer server-only-secret');
     expect(headers.has('origin')).toBe(false);
     expect(recorder.response.statusCode).toBe(201);

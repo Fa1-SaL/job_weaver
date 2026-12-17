@@ -171,7 +171,7 @@ class BooleanApiTests(unittest.TestCase):
 
     def test_only_job_description_is_needed_and_history_is_untouched(self) -> None:
         history_cache.add_item(
-            "Existing JD", "mercor", None, {"jd": "Existing output"}, "local"
+            "Existing JD", "micro1", None, {"jd": "Existing output"}, "local"
         )
         original_history = self.client.get("/history").json()
         with (
@@ -204,7 +204,7 @@ class BooleanApiTests(unittest.TestCase):
             {},
             {"raw_jd": " \t\n "},
             {"raw_jd": 123},
-            {"raw_jd": "Engineer", "client": "mercor"},
+            {"raw_jd": "Engineer", "client": "micro1"},
             {"raw_jd": "x" * (api.MAX_RAW_JD_CHARS + 1)},
         ]
         with mock.patch.object(api, "generate_boolean_string") as generate:

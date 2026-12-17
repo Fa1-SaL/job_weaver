@@ -21,7 +21,6 @@ except ImportError:  # Script import from the backend working directory
     from clients import DOMAIN_PAGE_KEYS
 
 _PROMPT_REGISTRY: Dict[str, str] = {
-    "mercor": _mercor.PROMPT_TEMPLATE,
     "micro1": _micro1.PROMPT_TEMPLATE,
     "turing": _turing.PROMPT_TEMPLATE,
 }

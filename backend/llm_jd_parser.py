@@ -9,17 +9,19 @@ from dotenv import load_dotenv
 
 # ── Registry imports ─────────────────────────────────────────────────────────
 try:  # Package import (``backend.llm_jd_parser``)
-    from .clients import get_client_config, CLIENT_REGISTRY, SUPPORTED_CLIENTS, DOMAIN_PAGE_KEYS
+    from .clients import get_client_config, CLIENT_REGISTRY, DEFAULT_CLIENT, SUPPORTED_CLIENTS, DOMAIN_PAGE_KEYS
+    from .clients.domain_pages import DOMAIN_PAGE_TEMPLATE_REVISION
     from .formatters import get_formatter
     from .formatters.base import sanitize_http_url
-    from .formatters.domainPagesFormatter import scrub_all_client_orgs_from_jd
+    from .formatters.domainPagesFormatter import clean_domain_page_data
     from .policy_utils import is_geography_constraint, is_prohibited_eligibility, remove_prohibited_sentences, sanitize_scalar_eligibility
     from .prompts import get_prompt
 except ImportError:  # Script import from the backend working directory
-    from clients import get_client_config, CLIENT_REGISTRY, SUPPORTED_CLIENTS, DOMAIN_PAGE_KEYS
+    from clients import get_client_config, CLIENT_REGISTRY, DEFAULT_CLIENT, SUPPORTED_CLIENTS, DOMAIN_PAGE_KEYS
+    from clients.domain_pages import DOMAIN_PAGE_TEMPLATE_REVISION
     from formatters import get_formatter
     from formatters.base import sanitize_http_url
-    from formatters.domainPagesFormatter import scrub_all_client_orgs_from_jd
+    from formatters.domainPagesFormatter import clean_domain_page_data
     from policy_utils import is_geography_constraint, is_prohibited_eligibility, remove_prohibited_sentences, sanitize_scalar_eligibility
     from prompts import get_prompt
 
@@ -71,7 +73,7 @@ OUTPUT_SCHEMA = {
 
 # ── 1. LLM Call ───────────────────────────────────────────────────────────────
 
-def generate_llm_output(raw_jd: str, client_name: str = "mercor") -> str:
+def generate_llm_output(raw_jd: str, client_name: str = DEFAULT_CLIENT) -> str:
     """Takes a raw JD, sends to LLM, returns raw JSON response text."""
     config = get_client_config(client_name)
     prompt_template = get_prompt(client_name)
@@ -89,7 +91,7 @@ def generate_llm_output(raw_jd: str, client_name: str = "mercor") -> str:
         system_instruction += (
             " CRITICAL NEGATIVE PROMPT FOR DOMAIN PAGES: Never ever mention Mercor, Cincinnatus, or any client/platform "
             "organization name even if present in the raw input JD. Keep the client confidential without stating or mentioning "
-            "that it is confidential — sneakingly do not mention Mercor, Cincinnatus, or any client/platform organization name anywhere in the output."
+            "that it is confidential. Omit source-platform application, registration, assessment, and support instructions."
         )
 
     _t0 = time.time()
@@ -110,7 +112,7 @@ def generate_llm_output(raw_jd: str, client_name: str = "mercor") -> str:
 
 def normalize_client(client: str) -> str:
     if not client or "default" in client.lower():
-        return "mercor"
+        return DEFAULT_CLIENT
     return client.strip().lower()
 
 VALID_JOB_FUNCTIONS = [
@@ -1094,7 +1096,7 @@ Job Description:
 
 # ── 6. Main wrapper ───────────────────────────────────────────────────────────
 
-def get_valid_llm_output(raw_jd: str, url: str = None, client: str = "mercor") -> dict:
+def get_valid_llm_output(raw_jd: str, url: str = None, client: str = DEFAULT_CLIENT) -> dict:
     # Normalise to lowercase registry key
     client_id = client.strip().lower()
 
@@ -1176,12 +1178,13 @@ def get_valid_llm_output(raw_jd: str, url: str = None, client: str = "mercor") -
             if url:
                 result["link"] = sanitize_http_url(url)
 
+            is_dp = client_id in DOMAIN_PAGE_KEYS
+            if is_dp:
+                result = clean_domain_page_data(result)
+
             # Use the registry formatter — no more if/else branching
             jd_output = formatter.format_jd(result)
             email_output = formatter.format_email(result)
-
-            if client_id in DOMAIN_PAGE_KEYS:
-                jd_output = scrub_all_client_orgs_from_jd(jd_output)
 
             skills = result.get("skills", [])
             if not isinstance(skills, list):
@@ -1229,7 +1232,6 @@ def get_valid_llm_output(raw_jd: str, url: str = None, client: str = "mercor") -
             print("Subject:", subject)
             print("LinkedIn:", linkedin_title)
 
-            is_dp = client_id in DOMAIN_PAGE_KEYS
             return {
                 "jd": jd_output,
                 "email": email_output if not is_dp else "",
@@ -1240,7 +1242,7 @@ def get_valid_llm_output(raw_jd: str, url: str = None, client: str = "mercor") -
                 "skills": skills,
                 "job_functions": job_functions,
                 "industries": industries,
-                "version": OUTPUT_VERSION,
+                "version": f"{OUTPUT_VERSION}.dp{DOMAIN_PAGE_TEMPLATE_REVISION}" if is_dp else OUTPUT_VERSION,
                 "titles": result["suggested_titles"],
                 "structured_data": result,
                 "justifications": final_justifications,
@@ -1298,7 +1300,7 @@ We consider all qualified applicants without regard to legally protected charact
 link - https://work.mercor.com/explore?listingId=list_AAABnSLJvfVX3RBDlENFN7tC
     """
 
-    for test_client in ["mercor", "micro1", "turing"]:
+    for test_client in ["micro1", "turing"]:
         print(f"\n\n{'='*60}")
         print(f"--- Running Test: client={test_client} ---")
         print('='*60)

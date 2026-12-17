@@ -11,7 +11,6 @@ Usage:
 from typing import Dict
 try:  # Package import (``backend.formatters``)
     from .base import ClientFormatter
-    from .mercorFormatter import MercorFormatter
     from .micro1Formatter import Micro1Formatter
     from .turingFormatter import TuringFormatter
     from .domainPagesFormatter import (
@@ -26,7 +25,6 @@ try:  # Package import (``backend.formatters``)
     )
 except ImportError:  # Script import from the backend working directory
     from formatters.base import ClientFormatter
-    from formatters.mercorFormatter import MercorFormatter
     from formatters.micro1Formatter import Micro1Formatter
     from formatters.turingFormatter import TuringFormatter
     from formatters.domainPagesFormatter import (
@@ -42,7 +40,6 @@ except ImportError:  # Script import from the backend working directory
 
 # Singleton instances — formatters are stateless, so one instance per client is fine
 _FORMATTER_REGISTRY: Dict[str, ClientFormatter] = {
-    "mercor": MercorFormatter(),
     "micro1": Micro1Formatter(),
     "turing": TuringFormatter(),
     "crossing_hurdles": CrossingHurdlesFormatter(),

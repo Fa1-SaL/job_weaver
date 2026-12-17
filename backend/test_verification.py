@@ -5,7 +5,7 @@ Verification script to validate:
 2. Hyperlink blue styling (color: #0066cc) across formatters and CSS rules
 3. Domain Pages negative prompt & organization scrubbing:
    - ZERO occurrence of Mercor/Cincinnatus/URLs in JDs (format_jd)
-   - Mercor CAN be mentioned on InMails (format_email)
+   - Retired platform branding and links are omitted from outreach
    - Crossing Hurdles is ONLY mentioned on Crossing Hurdles domain page itself
 """
 
@@ -102,28 +102,29 @@ def test_domain_pages_rules():
         ],
         "requirements": [
             "Prior experience working on Mercor tasks",
-            "Strong clinical reasoning background"
+            "Strong clinical reasoning background",
+            "Create a Mercor account before applying."
         ]
     }
     
     for dp_key in DOMAIN_PAGE_KEYS:
         fmt = get_formatter(dp_key)
         email = fmt.format_email(dirty_data)
-        raw_jd = fmt.format_jd(dirty_data)
-        jd = scrub_all_client_orgs_from_jd(raw_jd)
-        
-        # 1. Hyperlink blue styling
-        assert 'color: #0066cc' in email, f"[{dp_key}] Email links must be styled in blue (#0066cc)"
-        
-        # 2. Mercor MUST NOT be in JD (format_jd) under any circumstance
-        assert "Mercor" not in jd, f"[{dp_key}] JD contains 'Mercor':\n{jd}"
-        assert "mercor" not in jd.lower(), f"[{dp_key}] JD lower contains 'mercor':\n{jd}"
-        assert "Cincinnatus" not in jd, f"[{dp_key}] JD contains 'Cincinnatus':\n{jd}"
-        
-        # Mercor CAN be in InMail (format_email)
-        assert "Mercor" in email, f"[{dp_key}] InMail can mention 'Mercor'!"
-        
-        # 3. Crossing Hurdles MUST NOT be mentioned on non-Crossing Hurdles domain pages
+        jd = fmt.format_jd(dirty_data)
+
+        for output in (jd, email):
+            assert "mercor" not in output.lower(), dp_key
+            assert "cincinnatus" not in output.lower(), dp_key
+            assert "account" not in output.lower(), dp_key
+        assert "<a " not in email, dp_key
+        assert "Internal Medicine Expert" in email, dp_key
+
+        href = "https://example.test/apply"
+        linked_email = fmt.format_email({**dirty_data, "link": href})
+        assert f'href="{href}"' in linked_email, dp_key
+        assert 'color: #0066cc' in linked_email, dp_key
+
+        # Crossing Hurdles MUST NOT be mentioned on non-Crossing Hurdles domain pages
         if dp_key != "crossing_hurdles":
             assert "Crossing Hurdles" not in email, f"[{dp_key}] Email must NOT mention Crossing Hurdles!"
             assert "Crossing Hurdles" not in jd, f"[{dp_key}] JD must NOT mention Crossing Hurdles!"
@@ -359,7 +360,7 @@ def test_policy_enforcement_and_preservation():
                 "Applicants must reside in Canada."
             ),
         ),
-        "mercor",
+        "micro1",
     )
 
     joined_requirements = " ".join(normalized["requirements"])
@@ -419,7 +420,7 @@ def test_policy_enforcement_and_preservation():
                 "Use two years of relevant experience to evaluate records."
             )
         ),
-        "mercor",
+        "micro1",
     )["where_you_will"]
     assert "India" not in normalized_where
     assert "two years" not in normalized_where.lower()
@@ -431,7 +432,7 @@ def test_policy_enforcement_and_preservation():
                 "Use 5 years of professional experience to evaluate records."
             ]
         ),
-        "mercor",
+        "micro1",
     )["role_responsibilities"]
     assert responsibility_policy == [
         "Use strong relevant experience to evaluate records."
@@ -491,7 +492,7 @@ def test_missing_fields_and_location_output():
     assert "Key Responsibilities" not in cura_output
     assert "Candidate Profile" not in cura_output
 
-    for client_id in ("mercor", "micro1", "turing"):
+    for client_id in ("micro1", "turing"):
         jd_output = get_formatter(client_id).format_jd(missing_data)
         assert "Role Responsibilities" not in jd_output, client_id
         assert "<b>Requirements" not in jd_output, client_id
@@ -516,7 +517,7 @@ def test_missing_fields_and_location_output():
             requirements=["Strong Python skills."],
             who_this_is_for="Python analysts.",
         ),
-        "mercor",
+        "micro1",
     )
     assert single_real_data["role_responsibilities"] == ["Validate the supplied dataset."]
     assert single_real_data["requirements"] == ["Strong Python skills."]
@@ -524,7 +525,7 @@ def test_missing_fields_and_location_output():
 
     empty_real_data = normalize_data(
         _base_formatter_data(role_responsibilities=[], requirements=[]),
-        "mercor",
+        "micro1",
     )
     assert empty_real_data["role_responsibilities"] == []
     assert empty_real_data["requirements"] == []
@@ -647,12 +648,12 @@ def test_schema_role_and_normalizer_regressions():
             type="Contract - US only",
             pay="$30/hour for US residents only",
         ),
-        "mercor",
+        "micro1",
     )
     assert scalar_policy["role"] == "Data Analyst"
     assert scalar_policy["type"] == "Contract"
     assert scalar_policy["pay"] == "$30/hour"
-    for standard_client in ("mercor", "micro1", "turing"):
+    for standard_client in ("micro1", "turing"):
         scalar_output = get_formatter(standard_client).format_jd(
             _base_formatter_data(
                 role="18+ Data Analyst",
@@ -702,7 +703,7 @@ def test_schema_role_and_normalizer_regressions():
         parser.refine_classifications_with_higher_model = lambda *args, **kwargs: None
         source_role_result = parser.get_valid_llm_output(
             "18+ India-based AI Training - Data Annotator\nAbout the Role\nReview training data.",
-            client="mercor",
+            client="micro1",
         )
     finally:
         parser.generate_llm_output = original_generate
@@ -729,7 +730,7 @@ def test_schema_role_and_normalizer_regressions():
     try:
         parser.generate_llm_output = lambda *args, **kwargs: calls.append(1) or "not-json"
         try:
-            parser.get_valid_llm_output("Job Title: Data Analyst", client="mercor")
+            parser.get_valid_llm_output("Job Title: Data Analyst", client="micro1")
             raise AssertionError("Invalid JSON must not produce a successful placeholder result")
         except ValueError as exc:
             assert "valid structured output" in str(exc)

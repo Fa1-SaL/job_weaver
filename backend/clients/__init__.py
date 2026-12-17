@@ -11,24 +11,22 @@ Usage:
 from typing import Dict, Any, Set
 
 try:  # Package import (``backend.clients``)
-    from .mercor import CONFIG as MERCOR_CONFIG
     from .micro1 import CONFIG as MICRO1_CONFIG
     from .turing import CONFIG as TURING_CONFIG
     from .domain_pages import DOMAIN_PAGES_REGISTRY, DOMAIN_PAGE_KEYS
 except ImportError:  # Script import from the backend working directory
-    from clients.mercor import CONFIG as MERCOR_CONFIG
     from clients.micro1 import CONFIG as MICRO1_CONFIG
     from clients.turing import CONFIG as TURING_CONFIG
     from clients.domain_pages import DOMAIN_PAGES_REGISTRY, DOMAIN_PAGE_KEYS
 
 # ── Registry ──────────────────────────────────────────────────────────────────
 CLIENT_REGISTRY: Dict[str, Dict[str, Any]] = {
-    "mercor": MERCOR_CONFIG,
     "micro1": MICRO1_CONFIG,
     "turing": TURING_CONFIG,
     **DOMAIN_PAGES_REGISTRY,
 }
 
+DEFAULT_CLIENT = MICRO1_CONFIG["clientId"]
 SUPPORTED_CLIENTS = list(CLIENT_REGISTRY.keys())
 
 

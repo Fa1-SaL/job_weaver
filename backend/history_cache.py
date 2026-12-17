@@ -21,6 +21,13 @@ from typing import Any, Dict, Iterator, List, Mapping, Optional
 from urllib.parse import urlsplit, urlunsplit
 import uuid
 
+if __package__:
+    from .clients import DEFAULT_CLIENT
+    from .clients.domain_pages import DOMAIN_PAGE_KEYS, DOMAIN_PAGE_TEMPLATE_REVISION
+else:
+    from clients import DEFAULT_CLIENT
+    from clients.domain_pages import DOMAIN_PAGE_KEYS, DOMAIN_PAGE_TEMPLATE_REVISION
+
 
 def _bounded_int(name: str, default: int, minimum: int, maximum: int) -> int:
     try:
@@ -116,12 +123,14 @@ def _compute_key(
 ) -> str:
     payload = {
         "cache_version": CACHE_SCHEMA_VERSION,
-        "client": (client or "mercor").strip().casefold(),
+        "client": (client or DEFAULT_CLIENT).strip().casefold(),
         "output_selection": normalize_output_selection(output_selection),
         "owner_id": (owner_id or "local").strip(),
         "raw_jd": clean_text_for_hash(raw_jd),
         "url": normalize_url_for_hash(url),
     }
+    if payload["client"] in DOMAIN_PAGE_KEYS:
+        payload["domain_page_template_revision"] = DOMAIN_PAGE_TEMPLATE_REVISION
     encoded = json.dumps(
         payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
     )
